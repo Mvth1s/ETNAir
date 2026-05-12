@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,22 +7,82 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Utilisateur {
-  id        Int       @id @default(autoincrement())
-  email     String    @unique
-  nom       String
-  password  String
-  createdAt DateTime  @default(now())
-  annonces  Annonce[]
+model User {
+  id       Int       @id @default(autoincrement())
+  name     String    @db.VarChar
+  email    String    @unique @db.VarChar
+  password String    @db.VarChar
+  userType user_role @map("user_type")
+  bookings Booking[]
+  comments Comment[]
+  listings Listing[]
+
+  @@map("users")
 }
 
-model Annonce {
-  id            Int         @id @default(autoincrement())
-  titre         String
-  description   String
-  prix          Float
-  photo         String?
-  createdAt     DateTime    @default(now())
-  utilisateurId Int
-  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id])
+model Listing {
+  id             Int            @id @default(autoincrement())
+  title          String         @db.VarChar
+  description    String?
+  price          Float
+  userId         Int?           @map("user_id")
+  availabilities Availability[]
+  bookings       Booking[]
+  comments       Comment[]
+  user           User?          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("listing")
+}
+
+model Availability {
+  id          Int      @id @default(autoincrement())
+  listingId   Int?     @map("listing_id")
+  startDate   DateTime @map("start_date") @db.Timestamp(6)
+  endDate     DateTime @map("end_date") @db.Timestamp(6)
+  isAvailable Boolean? @default(true) @map("is_available")
+  listing     Listing? @relation(fields: [listingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("availability")
+}
+
+model Booking {
+  id        Int       @id @default(autoincrement())
+  startDate DateTime  @map("start_date") @db.Timestamp(6)
+  endDate   DateTime  @map("end_date") @db.Timestamp(6)
+  userId    Int?      @map("user_id")
+  listingId Int?      @map("listing_id")
+  listing   Listing?  @relation(fields: [listingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  comments  Comment[]
+
+  @@map("booking")
+}
+
+model Comment {
+  id          Int       @id @default(autoincrement())
+  content     String
+  datePublish DateTime? @default(now()) @map("date_publish") @db.Timestamp(6)
+  userId      Int?      @map("user_id")
+  listingId   Int?      @map("listing_id")
+  bookingId   Int?      @map("booking_id")
+  booking     Booking?  @relation(fields: [bookingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  listing     Listing?  @relation(fields: [listingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user        User?     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("comment")
+}
+
+model flights {
+  id              Int       @id @default(autoincrement())
+  origin          String    @db.VarChar(100)
+  destination     String    @db.VarChar(100)
+  departur_at     DateTime  @db.Timestamp(6)
+  seats_available Int       @default(0)
+  price           Decimal   @db.Decimal(10, 2)
+  created_at      DateTime? @default(now()) @db.Timestamp(6)
+}
+
+enum user_role {
+  tenant
+  owner
 }
