@@ -27,12 +27,16 @@ services:
       DB_PASSWORD: etnair_pass
       DB_NAME: etnair_db
       PORT: 3000
+      DATABASE_URL: postgresql://etnair_user:etnair_pass@db:5432/etnair_db
     ports:
       - "3000:3000"
     depends_on:
       - db
     networks:
       - etnair-network
+    volumes:
+      - ./api:/app
+      - /app/node_modules
 
   pgadmin:
     image: dpage/pgadmin4
