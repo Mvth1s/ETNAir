@@ -1,14 +1,15 @@
+-- Table ETNAir
 CREATE TYPE user_role AS ENUM ('tenant', 'owner');
 
-CREATE TABLE "users" (
+CREATE TABLE IF NOT EXISTS "users" (
   "id" serial PRIMARY KEY,
   "name" varchar NOT NULL,
   "email" varchar UNIQUE NOT NULL,
   "password" varchar NOT NULL,
   "user_type" user_role NOT NULL
 );
-
-CREATE TABLE "listing" (
+  
+CREATE TABLE IF NOT EXISTS "listing" (
   "id" serial PRIMARY KEY,
   "title" varchar NOT NULL,
   "description" text,
