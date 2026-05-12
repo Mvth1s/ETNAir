@@ -46,7 +46,8 @@ const getCommentById = async (req, res) => {
 
 // POST /comments - Create a new comment (requires JWT)
 const createComment = async (req, res) => {
-  const { content, listingId, bookingId, userId } = req.body;
+  const { content, listingId, bookingId } = req.body;
+  const userId = req.user.id; // Comes from JWT middleware
 
   if (!content || !listingId || !userId) {
     return res.status(400).json({ error: 'content, listingId and userId are required' });

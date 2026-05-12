@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getAllComments, getCommentById, createComment } = require('../controllers/comment.controller');
+const authMiddleware = require('../middlewares/auth.middleware');
 
 // GET /comments - Get all comments
 router.get('/', getAllComments);
@@ -9,6 +10,6 @@ router.get('/', getAllComments);
 router.get('/:id', getCommentById);
 
 // POST /comments - Create a comment (JWT required later)
-router.post('/', createComment);
+router.post('/', authMiddleware, createComment);
 
 module.exports = router;

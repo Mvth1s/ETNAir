@@ -44,7 +44,8 @@ const getBookingById = async (req, res) => {
 
 // POST /bookings - Create a new booking (requires JWT)
 const createBooking = async (req, res) => {
-  const { startDate, endDate, listingId, userId } = req.body;
+  const { startDate, endDate, listingId } = req.body;
+  const userId = req.user.id;
 
   if (!startDate || !endDate || !listingId || !userId) {
     return res.status(400).json({ error: 'startDate, endDate, listingId and userId are required' });

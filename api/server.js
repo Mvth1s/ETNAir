@@ -21,6 +21,9 @@ app.use('/comments', commentRoutes);
 const availabilityRoutes = require('./src/routes/availability.routes');
 app.use('/availabilities', availabilityRoutes)
 
+const authRoutes = require('./src/routes/auth.routes');
+app.use('/auth', authRoutes);
+
 // Health check
 app.get('/', (req, res) => {
   res.json({ message: 'Hello, ETNAir!' });

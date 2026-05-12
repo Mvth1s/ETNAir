@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getAllBookings, getBookingById, createBooking } = require('../controllers/booking.controller');
+const authMiddleware = require('../middlewares/auth.middleware');
 
 // GET /bookings - Get all bookings
 router.get('/', getAllBookings);
@@ -9,6 +10,6 @@ router.get('/', getAllBookings);
 router.get('/:id', getBookingById);
 
 // POST /bookings - Create a booking (JWT required later)
-router.post('/', createBooking);
+router.post('/', authMiddleware, createBooking);
 
 module.exports = router;
