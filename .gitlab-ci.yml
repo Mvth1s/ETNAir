@@ -1,0 +1,20 @@
+stages:
+ - test
+ - deploy
+
+test:
+ stage: test
+ image: node:18
+ script:
+  - npm install
+  - npm audit --audit-level=high
+  - npm test
+
+deploy:
+ stage: deploy
+ only:
+  - main
+ image: docker
+ script:
+  - echo "Déploiement en cours..."
+  - kubectl apply -f deployment.yaml
