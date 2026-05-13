@@ -1,4 +1,4 @@
 db/db_data/*
 !db/db_data/.gitkeep
 
-api/node_modules/
+api/node_modules/ansible/velero-credentials
