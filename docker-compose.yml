@@ -28,6 +28,8 @@ services:
       DB_NAME: etnair_db
       PORT: 3000
       DATABASE_URL: postgresql://etnair_user:etnair_pass@db:5432/etnair_db
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: 24h
     ports:
       - "3000:3000"
     depends_on:

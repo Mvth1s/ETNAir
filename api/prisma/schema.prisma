@@ -25,7 +25,6 @@ model Listing {
   title          String         @db.VarChar
   description    String?
   price          Float
-  photo          String?
   userId         Int?           @map("user_id")
   availabilities Availability[]
   bookings       Booking[]
