@@ -1,0 +1,62 @@
+---
+- name: Setup ETNAir Infrastructure
+  hosts: localhost
+  connection: local
+  become: true
+
+  tasks:
+    - name: Install K3s
+      shell: curl -sfL https://get.k3s.io | sh -
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: Set KUBECONFIG
+      shell: |
+        mkdir -p /home/{{ ansible_user }}/.kube
+        cp /etc/rancher/k3s/k3s.yaml /home/{{ ansible_user }}/.kube/config
+        chown {{ ansible_user }}:{{ ansible_user }} /home/{{ ansible_user }}/.kube/config
+
+    - name: Add Helm repos
+      shell: |
+        helm repo add gitlab https://charts.gitlab.io/
+        helm repo add minio https://charts.min.io/
+        helm repo add portainer https://portainer.github.io/k8s/
+        helm repo update
+
+    - name: Deploy MinIO
+      shell: |
+        helm upgrade --install minio minio/minio \
+          --namespace storage --create-namespace \
+          --set mode=standalone \
+          --set rootUser=minioadmin \
+          --set rootPassword=minioadmin \
+          --set replicas=1 \
+          --set persistence.size=1Gi \
+          --set resources.requests.memory=512Mi \
+          --set resources.limits.memory=1Gi \
+          --set image.tag=RELEASE.2023-09-04T19-57-37Z \
+          --set mcImage.tag=RELEASE.2023-08-26T10-42-28Z \
+          --no-hooks
+      environment:
+        KUBECONFIG: /home/{{ ansible_user }}/.kube/config
+      ignore_errors: true
+
+    - name: Deploy Prometheus
+      shell: kubectl apply -f /home/{{ ansible_user }}/etnair/k8s/monitoring/prometheus-deployment.yaml
+      ignore_errors: true
+
+    - name: Deploy Grafana
+      shell: kubectl apply -f /home/{{ ansible_user }}/etnair/k8s/monitoring/grafana-deployment.yaml
+      ignore_errors: true
+
+    - name: Apply PostgreSQL secret
+      shell: kubectl apply -f /home/{{ ansible_user }}/etnair/k8s/secret-postgres.yaml
+
+    - name: Apply PostgreSQL deployment
+      shell: kubectl apply -f /home/{{ ansible_user }}/etnair/k8s/postgresql-deployment.yaml
+
+    - name: Apply PostgreSQL service
+      shell: kubectl apply -f /home/{{ ansible_user }}/etnair/k8s/postgresql-service.yaml
+
+    - name: Setup PostgreSQL backup CronJob
+      shell: kubectl apply -f /home/{{ ansible_user }}/etnair/k8s/postgres-backup-cronjob.yaml
