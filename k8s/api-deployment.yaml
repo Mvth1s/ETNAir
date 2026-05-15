@@ -14,16 +14,14 @@ spec:
     spec:
       containers:
       - name: api
-        image: <votre-registre>/etnair-api:latest
+        image: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-api:latest
         ports:
         - containerPort: 3000
         env:
         - name: DB_HOST
-          value: "postgresql-service"
+          value: "postgresql"
         - name: DB_PORT
           value: "5432"
-        - name: DB_NAME
-          value: "etnair_db"
         envFrom:
         - secretRef:
-            name: postgresql-secret
+            name: pg-credentials

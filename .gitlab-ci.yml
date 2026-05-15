@@ -1,20 +1,43 @@
 stages:
- - test
- - deploy
+  - test
+  - build
+  - deploy
+
+variables:
+  IMAGE: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-api
 
 test:
- stage: test
- image: node:18
- script:
-  - npm install
-  - npm audit --audit-level=high
-  - npm test
+  stage: test
+  image: node:18
+  script:
+    - cd api
+    - npm install
+    - npm audit --audit-level=high
+    - npm test
+
+build:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  only:
+    - main
+    - dev
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD rendu-git.etna-alternance.net:5040
+    - docker build -t $IMAGE:$CI_COMMIT_SHORT_SHA -t $IMAGE:latest ./api
+    - docker push $IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker push $IMAGE:latest
 
 deploy:
- stage: deploy
- only:
-  - main
- image: docker
- script:
-  - echo "Déploiement en cours..."
-  - kubectl apply -f deployment.yaml
+  stage: deploy
+  image: bitnami/kubectl:latest
+  only:
+    - main
+  script:
+    - kubectl apply -f k8s/secret-postgres.yaml
+    - kubectl apply -f k8s/postgresql-deployment.yaml
+    - kubectl apply -f k8s/postgresql-service.yaml
+    - kubectl apply -f k8s/api-deployment.yaml
+    - kubectl apply -f k8s/api-service.yaml
+    - kubectl rollout status deployment/api
