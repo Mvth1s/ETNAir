@@ -6,7 +6,7 @@ const getAllBookings = async (req, res) => {
     const bookings = await prisma.booking.findMany({
       include: {
         user: { select: { id: true, name: true, email: true } },
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
     return res.status(200).json(bookings);
@@ -28,7 +28,7 @@ const getBookingById = async (req, res) => {
       where: { id },
       include: {
         user: { select: { id: true, name: true, email: true } },
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
 
@@ -44,11 +44,11 @@ const getBookingById = async (req, res) => {
 
 // POST /bookings - Create a new booking (requires JWT)
 const createBooking = async (req, res) => {
-  const { startDate, endDate, listingId } = req.body;
+  const { startDate, endDate, roomId } = req.body;
   const userId = req.user.id;
 
-  if (!startDate || !endDate || !listingId || !userId) {
-    return res.status(400).json({ error: 'startDate, endDate, listingId and userId are required' });
+  if (!startDate || !endDate || !roomId || !userId) {
+    return res.status(400).json({ error: 'startDate, endDate, roomId and userId are required' });
   }
 
   try {
@@ -56,12 +56,12 @@ const createBooking = async (req, res) => {
       data: {
         startDate: new Date(startDate),
         endDate: new Date(endDate),
-        listingId,
+        roomId,
         userId
       },
       include: {
         user: { select: { id: true, name: true, email: true } },
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
     return res.status(201).json(booking);

@@ -7,10 +7,11 @@ app.use(express.json());
 
 // Routes
 const userRoutes = require('./src/routes/user.routes');
+
 app.use('/users', userRoutes);
 
-const listingRoutes = require('./src/routes/listing.routes');
-app.use('/listings', listingRoutes);
+const roomRoutes = require('./src/routes/room.routes');
+app.use('/rooms', roomRoutes);
 
 const bookingRoutes = require('./src/routes/booking.routes');
 app.use('/bookings', bookingRoutes);

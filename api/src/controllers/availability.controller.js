@@ -5,7 +5,7 @@ const getAllAvailabilities = async (req, res) => {
   try {
     const availabilities = await prisma.availability.findMany({
       include: {
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
     return res.status(200).json(availabilities);
@@ -26,7 +26,7 @@ const getAvailabilityById = async (req, res) => {
     const availability = await prisma.availability.findUnique({
       where: { id },
       include: {
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
 
@@ -42,10 +42,10 @@ const getAvailabilityById = async (req, res) => {
 
 // POST /availabilities - Create a new availability (requires JWT)
 const createAvailability = async (req, res) => {
-  const { startDate, endDate, listingId, isAvailable } = req.body;
+  const { startDate, endDate, roomId, isAvailable } = req.body;
 
-  if (!startDate || !endDate || !listingId) {
-    return res.status(400).json({ error: 'startDate, endDate and listingId are required' });
+  if (!startDate || !endDate || !roomId) {
+    return res.status(400).json({ error: 'startDate, endDate and roomId are required' });
   }
 
   try {
@@ -53,11 +53,11 @@ const createAvailability = async (req, res) => {
       data: {
         startDate: new Date(startDate),
         endDate: new Date(endDate),
-        listingId,
+        roomId,
         isAvailable: isAvailable !== undefined ? isAvailable : true
       },
       include: {
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
     return res.status(201).json(availability);

@@ -6,7 +6,7 @@ const getAllComments = async (req, res) => {
     const comments = await prisma.comment.findMany({
       include: {
         user: { select: { id: true, name: true, email: true } },
-        listing: { select: { id: true, title: true } },
+        room: { select: { id: true, title: true } },
         booking: { select: { id: true, startDate: true, endDate: true } }
       }
     });
@@ -29,7 +29,7 @@ const getCommentById = async (req, res) => {
       where: { id },
       include: {
         user: { select: { id: true, name: true, email: true } },
-        listing: { select: { id: true, title: true } },
+        room: { select: { id: true, title: true } },
         booking: { select: { id: true, startDate: true, endDate: true } }
       }
     });
@@ -46,24 +46,24 @@ const getCommentById = async (req, res) => {
 
 // POST /comments - Create a new comment (requires JWT)
 const createComment = async (req, res) => {
-  const { content, listingId, bookingId } = req.body;
+  const { content, roomId, bookingId } = req.body;
   const userId = req.user.id; // Comes from JWT middleware
 
-  if (!content || !listingId || !userId) {
-    return res.status(400).json({ error: 'content, listingId and userId are required' });
+  if (!content || !roomId || !userId) {
+    return res.status(400).json({ error: 'content, roomId and userId are required' });
   }
 
   try {
     const comment = await prisma.comment.create({
       data: {
         content,
-        listingId,
+        roomId,
         bookingId: bookingId || null,
         userId
       },
       include: {
         user: { select: { id: true, name: true, email: true } },
-        listing: { select: { id: true, title: true } }
+        room: { select: { id: true, title: true } }
       }
     });
     return res.status(201).json(comment);

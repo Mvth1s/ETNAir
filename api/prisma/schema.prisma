@@ -15,12 +15,12 @@ model User {
   userType user_role @map("user_type")
   bookings Booking[]
   comments Comment[]
-  listings Listing[]
+  rooms    Room[]
 
   @@map("users")
 }
 
-model Listing {
+model Room {
   id             Int            @id @default(autoincrement())
   title          String         @db.VarChar
   description    String?
@@ -31,16 +31,16 @@ model Listing {
   comments       Comment[]
   user           User?          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@map("listing")
+  @@map("room")
 }
 
 model Availability {
-  id          Int      @id @default(autoincrement())
-  listingId   Int?     @map("listing_id")
+  id      Int      @id @default(autoincrement())
+  roomId  Int?     @map("room_id")
   startDate   DateTime @map("start_date") @db.Timestamp(6)
   endDate     DateTime @map("end_date") @db.Timestamp(6)
   isAvailable Boolean? @default(true) @map("is_available")
-  listing     Listing? @relation(fields: [listingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  room    Room? @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("availability")
 }
@@ -50,8 +50,8 @@ model Booking {
   startDate DateTime  @map("start_date") @db.Timestamp(6)
   endDate   DateTime  @map("end_date") @db.Timestamp(6)
   userId    Int?      @map("user_id")
-  listingId Int?      @map("listing_id")
-  listing   Listing?  @relation(fields: [listingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  roomId    Int?      @map("room_id")
+  room      Room?     @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   user      User?     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   comments  Comment[]
 
@@ -63,10 +63,10 @@ model Comment {
   content     String
   datePublish DateTime? @default(now()) @map("date_publish") @db.Timestamp(6)
   userId      Int?      @map("user_id")
-  listingId   Int?      @map("listing_id")
+  roomId      Int?      @map("room_id")
   bookingId   Int?      @map("booking_id")
   booking     Booking?  @relation(fields: [bookingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  listing     Listing?  @relation(fields: [listingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  room        Room?     @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   user        User?     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("comment")
