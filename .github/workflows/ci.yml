@@ -2,7 +2,7 @@ name: CI/CD ETNAir
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
 
 jobs:
