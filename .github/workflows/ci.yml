@@ -1,0 +1,28 @@
+name: CI/CD ETNAir
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - run: npm install
+      - run: npm test
+
+  deploy:
+    runs-on: ubuntu-latest  # ou self-hosted si runner K3s
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to K3s
+        run: kubectl apply -f deployment.yaml
+        env:
+          KUBECONFIG: ${{ secrets.KUBECONFIG }}
