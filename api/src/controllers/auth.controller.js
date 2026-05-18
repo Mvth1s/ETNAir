@@ -5,6 +5,9 @@ const prisma = require('../config/prisma');
 // POST /auth/register - Register a new user
 const register = async (req, res) => {
   const { name, email, password, userType } = req.body;
+  console.log("REGISTER HIT");
+  console.log("HEADERS:", req.headers);
+  console.log("BODY:", req.body); 
 
   if (!name || !email || !password || !userType) {
     return res.status(400).json({ error: 'All fields are required' });
@@ -17,7 +20,9 @@ const register = async (req, res) => {
     }
 
     // Hash the password before saving
+    console.log("BEFORE BCRYPT");
     const hashedPassword = await bcrypt.hash(password, 10);
+    console.log("AFTER BCRYPT");
 
     const user = await prisma.user.create({
       data: { name, email, password: hashedPassword, userType },

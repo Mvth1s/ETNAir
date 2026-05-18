@@ -13,33 +13,33 @@ const getAllUsers = async (req, res) => {
   }
 };
 
-// POST /users - Create a new user
-const createUser = async (req, res) => {
-  const { name, email, password, userType } = req.body;
-  // req.body contient les données envoyées par le client en JSON
+// GET /bookings/:id - Fetch a single user
+const getUserById = async (req, res) => {
+  const id = parseInt(req.params.id);
 
-  if (!name || !email || !password || !userType) {
-    return res.status(400).json({ error: 'All fields are required' });
-    // 400 Bad Request : le client a mal formulé sa requête
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
   }
 
   try {
-    const user = await prisma.user.create({
-      data: { name, email, password, userType },
-      select: { id: true, name: true, email: true, userType: true }
-      // on ne retourne pas le password dans la réponse
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        userType: true
+      }
     });
-    return res.status(201).json(user);
-    // 201 Created : la ressource a bien été créée
-  } catch (err) {
-    if (err.code === 'P2002') {
-      return res.status(409).json({ error: 'Email already in use' });
-      // P2002 : code d'erreur Prisma pour une contrainte d'unicité violée (email dupliqué)
-      // 409 Conflict : la ressource existe déjà
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
     }
-    return res.status(500).json({ error: 'Error creating user' });
-    // 500 Internal Server Error : erreur inattendue côté serveur
+
+    return res.status(200).json(user);
+  } catch (err) {
+    return res.status(500).json({ error: 'Error fetching user' });
   }
 };
 
-module.exports = { getAllUsers, createUser };
+module.exports = { getAllUsers, getUserById };

@@ -1,11 +1,18 @@
+console.log("🔥 USER ROUTES LOADED");
 const express = require('express');
 const router = express.Router();
-const { getAllUsers, createUser } = require('../controllers/user.controller');
+const { getAllUsers, getUserById } = require('../controllers/user.controller');
 
 // GET /users - Get all users
-router.get('/', getAllUsers);
+router.get('/', (req, res) => {
+  console.log("🔥 GET ALL USERS HIT");
+  res.json({ test: "all users" });
+});
 
-// POST /users - Create a new user
-router.post('/', createUser);
-
+// GET /users/:id - Get user by ID
+console.log("🔥 USER ROUTES LOADED");
+router.get('/:id', (req, res) => {
+  console.log("🔥 USER BY ID HIT");
+  res.json({ ok: true });
+});
 module.exports = router;
