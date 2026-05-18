@@ -38,6 +38,10 @@ services:
       JWT_EXPIRES_IN: 24h
     ports:
       - "3000:3000"
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    command: npx nodemon server.js
     depends_on:
       - db
     networks:
