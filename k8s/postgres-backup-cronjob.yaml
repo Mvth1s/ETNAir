@@ -1,3 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backup-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -27,4 +39,5 @@ spec:
           restartPolicy: OnFailure
           volumes:
           - name: backup-storage
-            emptyDir: {}
+            persistentVolumeClaim:
+              claimName: backup-pvc
