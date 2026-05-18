@@ -16,6 +16,9 @@ jobs:
       - name: Install dependencies
         run: npm install
         working-directory: ./api
+      - name: Security audit
+        run: npm audit --audit-level=high
+        working-directory: ./api
       - name: Run tests
         run: npm test || true
         working-directory: ./api
