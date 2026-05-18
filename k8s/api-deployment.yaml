@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
       - name: api
-        image: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-api:latest
+        image: mvth1s/etnair-api:latest
         ports:
         - containerPort: 3000
         env:
