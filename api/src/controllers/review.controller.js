@@ -48,11 +48,11 @@ const getReviewById = async (req, res) => {
 
 // POST /reviews - Create a new review (requires JWT)
 const createReview = async (req, res) => {
-  const { content, roomId, bookingId } = req.body;
+  const { content, rate, roomId, bookingId } = req.body;
   const userId = req.user.id; // Comes from JWT middleware
 
-  if (!content || !roomId || !userId) {
-    return res.status(400).json({ error: 'content, roomId and userId are required' });
+  if (!content || !rate || !roomId || !userId) {
+    return res.status(400).json({ error: 'content, rate, roomId and userId are required' });
   }
 
   try {

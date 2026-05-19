@@ -91,16 +91,16 @@ const createBooking = async (req, res) => {
       // Période avant le booking (si elle existe)
       if (availStart < start) {
         newAvailabilities.push({
-          startDate: availStart,
-          endDate: start,
+          startDate: new Date(availStart),
+          endDate: new Date(start),
           roomId,
           isAvailable: true
         });
       }
 
       // Période du booking (bloquée)
-      const bookingStart = start > availStart ? start : availStart;
-      const bookingEnd = end < availEnd ? end : availEnd;
+      const bookingStart = start > availStart ? new Date(start) : new Date(availStart);
+      const bookingEnd = end < availEnd ? new Date(end) : new Date(availEnd);
       newAvailabilities.push({
         startDate: bookingStart,
         endDate: bookingEnd,
@@ -111,8 +111,8 @@ const createBooking = async (req, res) => {
       // Période après le booking (si elle existe)
       if (availEnd > end) {
         newAvailabilities.push({
-          startDate: end,
-          endDate: availEnd,
+          startDate: new Date(end),
+          endDate: new Date(availEnd),
           roomId,
           isAvailable: true
         });
@@ -137,4 +137,48 @@ const createBooking = async (req, res) => {
   }
 };
 
-module.exports = { getAllBookings, getBookingById, createBooking };
+// DELETE /bookings/:id - Delete a booking and restore availabilities
+const deleteBooking = async (req, res) => {
+  const id = parseInt(req.params.id);
+
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
+  }
+
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id }
+    });
+
+    if (!booking) {
+      return res.status(404).json({ error: 'Booking not found' });
+    }
+
+    const { startDate, endDate, roomId } = booking;
+
+    // Repasser les availabilities bloquées (isAvailable = false) à true
+    await prisma.availability.updateMany({
+      where: {
+        roomId,
+        isAvailable: false,
+        startDate: { gte: new Date(startDate) },
+        endDate: { lte: new Date(endDate) }
+      },
+      data: { isAvailable: true }
+    });
+
+    // Supprimer le booking
+    await prisma.booking.delete({
+      where: { id }
+    });
+
+    return res.status(200).json({
+      message: 'Booking deleted successfully and availabilities restored'
+    });
+  } catch (err) {
+    console.log("DELETE BOOKING ERROR:", err);
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+module.exports = { getAllBookings, getBookingById, createBooking, deleteBooking };
