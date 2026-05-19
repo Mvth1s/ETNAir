@@ -8,14 +8,16 @@ datasource db {
 }
 
 model User {
-  id       Int       @id @default(autoincrement())
-  name     String    @db.VarChar
-  email    String    @unique @db.VarChar
-  password String    @db.VarChar
-  userType user_role @map("user_type")
-  bookings Booking[]
-  comments Comment[]
-  rooms    Room[]
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar
+  email     String    @unique @db.VarChar
+  password  String    @db.VarChar
+  userType  user_role @map("user_type")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  bookings  Booking[]
+  reviews   Review[]
+  rooms     Room[]
 
   @@map("users")
 }
@@ -25,22 +27,30 @@ model Room {
   title          String         @db.VarChar
   description    String?
   price          Float
+  numberOfRooms  Int?           @map("number_of_rooms")
+  latitude       Float          @db.DoublePrecision
+  longitude      Float          @db.DoublePrecision
+  address        String         @db.VarChar
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
   userId         Int?           @map("user_id")
   availabilities Availability[]
   bookings       Booking[]
-  comments       Comment[]
+  reviews        Review[]
   user           User?          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("room")
 }
 
 model Availability {
-  id      Int      @id @default(autoincrement())
-  roomId  Int?     @map("room_id")
-  startDate   DateTime @map("start_date") @db.Timestamp(6)
-  endDate     DateTime @map("end_date") @db.Timestamp(6)
-  isAvailable Boolean? @default(true) @map("is_available")
-  room    Room? @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id          Int       @id @default(autoincrement())
+  roomId      Int?      @map("room_id")
+  startDate   DateTime  @map("start_date") @db.Timestamp(6)
+  endDate     DateTime  @map("end_date") @db.Timestamp(6)
+  isAvailable Boolean?  @default(true) @map("is_available")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  room        Room?     @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("availability")
 }
@@ -49,19 +59,24 @@ model Booking {
   id        Int       @id @default(autoincrement())
   startDate DateTime  @map("start_date") @db.Timestamp(6)
   endDate   DateTime  @map("end_date") @db.Timestamp(6)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
   userId    Int?      @map("user_id")
   roomId    Int?      @map("room_id")
   room      Room?     @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   user      User?     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  comments  Comment[]
+  reviews   Review[]
 
   @@map("booking")
 }
 
-model Comment {
+model Review {
   id          Int       @id @default(autoincrement())
   content     String
+  rate        Int
   datePublish DateTime? @default(now()) @map("date_publish") @db.Timestamp(6)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
   userId      Int?      @map("user_id")
   roomId      Int?      @map("room_id")
   bookingId   Int?      @map("booking_id")
@@ -69,7 +84,7 @@ model Comment {
   room        Room?     @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   user        User?     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@map("comment")
+  @@map("review")
 }
 
 enum user_role {

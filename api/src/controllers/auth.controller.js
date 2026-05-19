@@ -20,9 +20,8 @@ const register = async (req, res) => {
     }
 
     // Hash the password before saving
-    console.log("BEFORE BCRYPT");
     const hashedPassword = await bcrypt.hash(password, 10);
-    console.log("AFTER BCRYPT");
+    
 
     const user = await prisma.user.create({
       data: { name, email, password: hashedPassword, userType },
@@ -31,7 +30,8 @@ const register = async (req, res) => {
 
     return res.status(201).json({ message: 'User created successfully', user });
   } catch (err) {
-    return res.status(500).json({ error: 'Error creating user' });
+    console.log("REGISTER ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -68,7 +68,8 @@ const login = async (req, res) => {
       user: { id: user.id, name: user.name, email: user.email, userType: user.userType }
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Error during login' });
+    console.log("LOGIN ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 

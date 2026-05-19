@@ -10,7 +10,8 @@ const getAllAvailabilities = async (req, res) => {
     });
     return res.status(200).json(availabilities);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching availabilities' });
+    console.log("GET ALL AVAILABILITIES ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -36,7 +37,8 @@ const getAvailabilityById = async (req, res) => {
 
     return res.status(200).json(availability);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching availability' });
+    console.log("GET AVAILABILITY BY ID ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -62,7 +64,8 @@ const createAvailability = async (req, res) => {
     });
     return res.status(201).json(availability);
   } catch (err) {
-    return res.status(500).json({ error: 'Error creating availability' });
+    console.log("CREATE AVAILABILITY ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 

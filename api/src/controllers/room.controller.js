@@ -11,7 +11,8 @@ const getAllRooms = async (req, res) => {
     });
     return res.status(200).json(rooms);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching room' });
+    console.log("GET ALL ROOMS ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -37,13 +38,23 @@ const getRoomById = async (req, res) => {
 
     return res.status(200).json(room);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching room' });
+    console.log("GET ROOM BY ID ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
 // POST /rooms - Create a new room (requires JWT)
 const createRoom = async (req, res) => {
-  const { title, description, price } = req.body;
+  const {
+    title,
+    description,
+    price,
+    numberOfRooms,
+    latitude,
+    longitude,
+    address
+  } = req.body;
+
   const userId = req.user.id; // Comes from JWT middleware
 
   if (!title || price === undefined) {
@@ -60,15 +71,21 @@ const createRoom = async (req, res) => {
         title,
         description,
         price: parseFloat(price),
+        numberOfRooms: numberOfRooms ? parseInt(numberOfRooms) : null,
+        latitude: parseFloat(latitude),
+        longitude: parseFloat(longitude),
+        address,
         userId
       },
       include: {
         user: { select: { id: true, name: true, email: true } }
       }
     });
+
     return res.status(201).json(room);
   } catch (err) {
-    return res.status(500).json({ error: 'Error creating room' });
+    console.log("CREATED ROOM ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -116,4 +133,40 @@ const updateRoom = async (req, res) => {
   }
 };
 
-module.exports = { getAllRooms, getRoomById, createRoom, updateRoom };
+//DELETE /rooms/:id - delete a room
+
+const deleteRoom = async(req, res) => {
+
+  const id = parseInt(req.params.id);
+
+  if(isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
+  }
+
+  try {
+    const room = await prisma.room.findUnique({
+    where: { id }
+  });
+
+  if (!room) {
+    return res.status(404).json({error: 'Room not found'})
+  }
+      await prisma.room.delete({
+        where: {id}
+      })
+     
+      return res.status(200).json({
+        message: 'Room deleted successfully',
+        deleteRoom: {
+          title: room.title,
+          price: room.price
+        }
+      });
+
+  } catch (err) {
+    console.log("DELETE ROOM ERROR:", err);
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+module.exports = { getAllRooms, getRoomById, createRoom, updateRoom, deleteRoom };

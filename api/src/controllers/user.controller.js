@@ -10,7 +10,8 @@ const getAllUsers = async (req, res) => {
     });
     return res.status(200).json(users);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching users' });
+    console.log("GET ALL USERS ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -39,7 +40,8 @@ const getUserById = async (req, res) => {
 
     return res.status(200).json(user);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching user' });
+    console.log("GET USER BY ID ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -83,7 +85,8 @@ const updateUser = async (req, res) => {
     });
 
   } catch (err) {
-    return res.status(500).json({ error: 'Error updating user' });
+    console.log("UPDATE USER ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -115,7 +118,8 @@ const deleteUser = async (req, res) => {
       message: 'User deleted successfully'
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Error deleting user' });
+    console.log("DELETE USER ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 

@@ -1,23 +1,24 @@
 const prisma = require('../config/prisma');
 
-// GET /comments - Fetch all comments
-const getAllComments = async (req, res) => {
+// GET /reviews - Fetch all reviews
+const getAllReviews = async (req, res) => {
   try {
-    const comments = await prisma.comment.findMany({
+    const reviews = await prisma.review.findMany({
       include: {
         user: { select: { id: true, name: true, email: true } },
         room: { select: { id: true, title: true } },
         booking: { select: { id: true, startDate: true, endDate: true } }
       }
     });
-    return res.status(200).json(comments);
+    return res.status(200).json(reviews);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching comments' });
+    console.log("GET ALL REVIEWS ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
-// GET /comments/:id - Fetch a single comment
-const getCommentById = async (req, res) => {
+// GET /reviews/:id - Fetch a single review
+const getReviewById = async (req, res) => {
   const id = parseInt(req.params.id);
 
   if (isNaN(id)) {
@@ -25,7 +26,7 @@ const getCommentById = async (req, res) => {
   }
 
   try {
-    const comment = await prisma.comment.findUnique({
+    const review = await prisma.review.findUnique({
       where: { id },
       include: {
         user: { select: { id: true, name: true, email: true } },
@@ -34,18 +35,19 @@ const getCommentById = async (req, res) => {
       }
     });
 
-    if (!comment) {
-      return res.status(404).json({ error: 'Comment not found' });
+    if (!review) {
+      return res.status(404).json({ error: 'Review not found' });
     }
 
-    return res.status(200).json(comment);
+    return res.status(200).json(review);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching comment' });
+    console.log("GET REVIEW BY ID ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
-// POST /comments - Create a new comment (requires JWT)
-const createComment = async (req, res) => {
+// POST /reviews - Create a new review (requires JWT)
+const createReview = async (req, res) => {
   const { content, roomId, bookingId } = req.body;
   const userId = req.user.id; // Comes from JWT middleware
 
@@ -54,22 +56,25 @@ const createComment = async (req, res) => {
   }
 
   try {
-    const comment = await prisma.comment.create({
+    const review = await prisma.review.create({
       data: {
+        rate,
         content,
         roomId,
         bookingId: bookingId || null,
         userId
+
       },
       include: {
         user: { select: { id: true, name: true, email: true } },
         room: { select: { id: true, title: true } }
       }
     });
-    return res.status(201).json(comment);
+    return res.status(201).json(review);
   } catch (err) {
-    return res.status(500).json({ error: 'Error creating comment' });
+    console.log("CREATE REVIEW ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
-module.exports = { getAllComments, getCommentById, createComment };
+module.exports = { getAllReviews, getReviewById, createReview };

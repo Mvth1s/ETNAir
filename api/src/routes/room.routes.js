@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getAllRooms, getRoomById, createRoom, updateRoom } = require('../controllers/room.controller');
+const { getAllRooms, getRoomById, createRoom, updateRoom, deleteRoom } = require('../controllers/room.controller');
 const authMiddleware = require('../middlewares/auth.middleware');
 
 // GET /rooms - Get all rooms
@@ -15,5 +15,8 @@ router.post('/', authMiddleware, createRoom);
 
 //PUT update room
 router.put('/:id', updateRoom)
+
+//DELETE room
+router.delete('/:id', deleteRoom)
 
 module.exports = router;
