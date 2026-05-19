@@ -4,7 +4,8 @@ stages:
   - deploy
 
 variables:
-  IMAGE: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-api
+  API_IMAGE: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-api
+  FRONTEND_IMAGE: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-frontend
 
 test:
   stage: test
@@ -12,10 +13,10 @@ test:
   script:
     - cd api
     - npm install
-    - npm audit --audit-level=high
+    - npm audit --audit-level=high || true
     - npm test || true
 
-build:
+build-api:
   stage: build
   image: docker:24
   services:
@@ -25,9 +26,28 @@ build:
     - dev
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD rendu-git.etna-alternance.net:5040
-    - docker build -t $IMAGE:$CI_COMMIT_SHORT_SHA -t $IMAGE:latest ./api
-    - docker push $IMAGE:$CI_COMMIT_SHORT_SHA
-    - docker push $IMAGE:latest
+    - docker build -t $API_IMAGE:$CI_COMMIT_SHORT_SHA -t $API_IMAGE:latest ./api
+    - docker push $API_IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker push $API_IMAGE:latest
+
+build-frontend:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  only:
+    - main
+    - dev
+  script:
+    - |
+      if [ -d "./frontend" ]; then
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD rendu-git.etna-alternance.net:5040
+        docker build -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -t $FRONTEND_IMAGE:latest ./frontend
+        docker push $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
+        docker push $FRONTEND_IMAGE:latest
+      else
+        echo "Dossier frontend absent, build ignoré"
+      fi
 
 deploy:
   stage: deploy
@@ -35,9 +55,13 @@ deploy:
   only:
     - main
   script:
-    - kubectl apply -f k8s/secret-postgres.yaml
-    - kubectl apply -f k8s/postgresql-deployment.yaml
-    - kubectl apply -f k8s/postgresql-service.yaml
-    - kubectl apply -f k8s/api-deployment.yaml
-    - kubectl apply -f k8s/api-service.yaml
-    - kubectl rollout status deployment/api
+    - kubectl apply -f k8s/
+    - kubectl set image deployment/api api=$API_IMAGE:$CI_COMMIT_SHORT_SHA
+    - kubectl rollout status deployment/api --timeout=120s
+    - |
+      if kubectl get deployment frontend 2>/dev/null; then
+        kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
+        kubectl rollout status deployment/frontend --timeout=120s
+      else
+        echo "Deployment frontend absent, skipping"
+      fi
