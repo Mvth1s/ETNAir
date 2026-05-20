@@ -1,6 +1,11 @@
+name: etnair
+
 networks:
   etnair-network:
     driver: bridge
+
+volumes:
+  postgres_data:
 
 services:
   db:
@@ -11,8 +16,9 @@ services:
       POSTGRES_USER: etnair_user
       POSTGRES_PASSWORD: etnair_pass
       POSTGRES_DB: etnair_db
+      PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
-      - ./db/db_data/pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d
     networks:
       - etnair-network
@@ -32,13 +38,15 @@ services:
       JWT_EXPIRES_IN: 24h
     ports:
       - "3000:3000"
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    command: npx nodemon server.js
     depends_on:
       - db
     networks:
       - etnair-network
-    volumes:
-      - ./api:/app
-      - /app/node_modules
+    
 
   pgadmin:
     image: dpage/pgadmin4

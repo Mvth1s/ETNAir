@@ -4,3 +4,4 @@ db/db_data/*
 node_modules/
 
 .env
+k8s/secret-postgres.yaml

@@ -14,16 +14,21 @@ spec:
     spec:
       containers:
       - name: api
-        image: <votre-registre>/etnair-api:latest
+        image: mvth1s/etnair-api:latest
         ports:
         - containerPort: 3000
         env:
         - name: DB_HOST
-          value: "postgresql-service"
+          value: "postgresql"
         - name: DB_PORT
           value: "5432"
-        - name: DB_NAME
-          value: "etnair_db"
         envFrom:
         - secretRef:
-            name: postgresql-secret
+            name: pg-credentials
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
