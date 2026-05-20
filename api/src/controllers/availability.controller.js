@@ -5,12 +5,13 @@ const getAllAvailabilities = async (req, res) => {
   try {
     const availabilities = await prisma.availability.findMany({
       include: {
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
     return res.status(200).json(availabilities);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching availabilities' });
+    console.log("GET ALL AVAILABILITIES ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -26,7 +27,7 @@ const getAvailabilityById = async (req, res) => {
     const availability = await prisma.availability.findUnique({
       where: { id },
       include: {
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
 
@@ -36,16 +37,17 @@ const getAvailabilityById = async (req, res) => {
 
     return res.status(200).json(availability);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching availability' });
+    console.log("GET AVAILABILITY BY ID ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
 // POST /availabilities - Create a new availability (requires JWT)
 const createAvailability = async (req, res) => {
-  const { startDate, endDate, listingId, isAvailable } = req.body;
+  const { startDate, endDate, roomId, isAvailable } = req.body;
 
-  if (!startDate || !endDate || !listingId) {
-    return res.status(400).json({ error: 'startDate, endDate and listingId are required' });
+  if (!startDate || !endDate || !roomId) {
+    return res.status(400).json({ error: 'startDate, endDate and roomId are required' });
   }
 
   try {
@@ -53,16 +55,17 @@ const createAvailability = async (req, res) => {
       data: {
         startDate: new Date(startDate),
         endDate: new Date(endDate),
-        listingId,
+        roomId,
         isAvailable: isAvailable !== undefined ? isAvailable : true
       },
       include: {
-        listing: { select: { id: true, title: true, price: true } }
+        room: { select: { id: true, title: true, price: true } }
       }
     });
     return res.status(201).json(availability);
   } catch (err) {
-    return res.status(500).json({ error: 'Error creating availability' });
+    console.log("CREATE AVAILABILITY ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 

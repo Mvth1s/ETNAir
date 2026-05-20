@@ -2,6 +2,7 @@ const prisma = require('../config/prisma');
 
 // GET /users - Fetch all users
 const getAllUsers = async (req, res) => {
+  
   try {
     const users = await prisma.user.findMany({
       select: { id: true, name: true, email: true, userType: true }
@@ -9,37 +10,118 @@ const getAllUsers = async (req, res) => {
     });
     return res.status(200).json(users);
   } catch (err) {
-    return res.status(500).json({ error: 'Error fetching users' });
+    console.log("GET ALL USERS ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
-// POST /users - Create a new user
-const createUser = async (req, res) => {
-  const { name, email, password, userType } = req.body;
-  // req.body contient les données envoyées par le client en JSON
+// GET /user/:id - Fetch a single user
+const getUserById = async (req, res) => {
+  const id = parseInt(req.params.id);
 
-  if (!name || !email || !password || !userType) {
-    return res.status(400).json({ error: 'All fields are required' });
-    // 400 Bad Request : le client a mal formulé sa requête
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
   }
 
   try {
-    const user = await prisma.user.create({
-      data: { name, email, password, userType },
-      select: { id: true, name: true, email: true, userType: true }
-      // on ne retourne pas le password dans la réponse
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        userType: true
+      }
     });
-    return res.status(201).json(user);
-    // 201 Created : la ressource a bien été créée
-  } catch (err) {
-    if (err.code === 'P2002') {
-      return res.status(409).json({ error: 'Email already in use' });
-      // P2002 : code d'erreur Prisma pour une contrainte d'unicité violée (email dupliqué)
-      // 409 Conflict : la ressource existe déjà
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
     }
-    return res.status(500).json({ error: 'Error creating user' });
-    // 500 Internal Server Error : erreur inattendue côté serveur
+
+    return res.status(200).json(user);
+  } catch (err) {
+    console.log("GET USER BY ID ERROR:", err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
-module.exports = { getAllUsers, createUser };
+
+
+// PUT /users/:id - Update a user
+const updateUser = async (req, res) => {
+
+  const id = parseInt(req.params.id);
+  const { name, email, userType } = req.body;
+
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
+  }
+
+  try {
+    const existingUser = await prisma.user.findUnique({ where: { id } });
+
+    if (!existingUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id },
+      data: {
+        name: name ?? existingUser.name,
+        email: email ?? existingUser.email,
+        userType: userType ?? existingUser.userType
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        userType: true
+      }
+    });
+
+    return res.status(200).json({
+      message: 'User updated successfully',
+      user: updatedUser
+    });
+
+  } catch (err) {
+    console.log("UPDATE USER ERROR:", err);
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+//DELETE /users/:id - Delete a user
+
+const deleteUser = async (req, res) => {
+
+  const id = parseInt(req.params.id);
+
+  if (isNaN(id)) {
+    return res.status(400).json({error: 'Invalid ID'});
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id }
+    });
+
+
+  if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    await prisma.user.delete({
+      where: { id }
+    })
+
+    return res.status(200).json({
+      message: 'User deleted successfully'
+    });
+  } catch (err) {
+    console.log("DELETE USER ERROR:", err);
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+
+module.exports = { getAllUsers, getUserById, updateUser, deleteUser };

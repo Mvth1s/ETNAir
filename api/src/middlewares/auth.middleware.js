@@ -5,7 +5,7 @@ const authMiddleware = (req, res, next) => {
   const authHeader = req.headers['authorization'];
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Missing or invalid token' });
+    return res.status(401).json({ error: 'Accès non autorisé : pas de token fourni.' });
   }
 
   // Extract token from "Bearer <token>"

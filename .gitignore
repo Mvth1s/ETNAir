@@ -1,7 +1,7 @@
 db/db_data/*
 !db/db_data/.gitkeep
 
-api/node_modules/
+node_modules/
 
 .env
 k8s/secret-postgres.yaml
