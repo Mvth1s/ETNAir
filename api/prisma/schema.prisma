@@ -14,7 +14,7 @@ model User {
   password  String    @db.VarChar
   userType  user_role @map("user_type")
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
   bookings  Booking[]
   reviews   Review[]
   rooms     Room[]
@@ -32,7 +32,7 @@ model Room {
   longitude      Float          @db.DoublePrecision
   address        String         @db.VarChar
   createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at")
   userId         Int?           @map("user_id")
   availabilities Availability[]
   bookings       Booking[]
@@ -49,7 +49,7 @@ model Availability {
   endDate     DateTime  @map("end_date") @db.Timestamp(6)
   isAvailable Boolean?  @default(true) @map("is_available")
   createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
   room        Room?     @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("availability")
@@ -60,7 +60,7 @@ model Booking {
   startDate DateTime  @map("start_date") @db.Timestamp(6)
   endDate   DateTime  @map("end_date") @db.Timestamp(6)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
   userId    Int?      @map("user_id")
   roomId    Int?      @map("room_id")
   room      Room?     @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -76,7 +76,7 @@ model Review {
   rate        Int
   datePublish DateTime? @default(now()) @map("date_publish") @db.Timestamp(6)
   createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
   userId      Int?      @map("user_id")
   roomId      Int?      @map("room_id")
   bookingId   Int?      @map("booking_id")
