@@ -10,7 +10,7 @@
       <div class="card">
         <h2>Create Availability</h2>
         <form @submit.prevent="createAvailability">
-          <input v-model="form.listingId" type="number" placeholder="Listing ID" required />
+          <input v-model="form.listingId" type="number" placeholder="Room ID" required />
           <input v-model="form.startDate" type="date" placeholder="Start date" required />
           <input v-model="form.endDate" type="date" placeholder="End date" required />
           <select v-model="form.isAvailable">

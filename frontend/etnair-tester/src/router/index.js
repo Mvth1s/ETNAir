@@ -4,7 +4,7 @@ import AuthView from '../views/AuthView.vue'
 import UsersView from '../views/UsersView.vue'
 import RoomsView from '../views/RoomsView.vue'
 import BookingsView from '../views/BookingsView.vue'
-import CommentsView from '../views/CommentsView.vue'
+import ReviewsView from '../views/ReviewsView.vue'
 import AvailabilitiesView from '../views/AvailabilitiesView.vue'
 
 const routes = [
@@ -13,7 +13,7 @@ const routes = [
   { path: '/users', component: UsersView },
   { path: '/rooms', component: RoomsView },
   { path: '/bookings', component: BookingsView },
-  { path: '/comments', component: CommentsView },
+  { path: '/reviews', component: ReviewsView },
   { path: '/availabilities', component: AvailabilitiesView },
 ]
 

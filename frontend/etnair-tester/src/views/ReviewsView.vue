@@ -2,18 +2,18 @@
   <div class="view">
     <div class="cards">
       <div class="card">
-        <h2>All Comments</h2>
-        <button class="full-btn" @click="fetchComments" :disabled="loading">Load comments</button>
+        <h2>All Reviews</h2>
+        <button class="full-btn" @click="fetchComments" :disabled="loading">Load reviews</button>
         <JsonViewer :data="listResponse" />
       </div>
 
       <div class="card">
-        <h2>Create Comment</h2>
+        <h2>Create Review</h2>
         <form @submit.prevent="createComment">
           <textarea v-model="form.content" placeholder="Comment content" rows="4" required></textarea>
-          <input v-model="form.listingId" type="number" placeholder="Listing ID" required />
+          <input v-model="form.listingId" type="number" placeholder="Room ID" required />
           <input v-model="form.bookingId" type="number" placeholder="Booking ID (optional)" />
-          <button type="submit" :disabled="loading">Create Comment</button>
+          <button type="submit" :disabled="loading">Create Review</button>
         </form>
         <JsonViewer :data="createResponse" />
         <button v-if="auth.token" class="btn-logout" @click="auth.logout()">Se déconnecter</button>

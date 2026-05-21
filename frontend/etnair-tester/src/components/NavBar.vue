@@ -6,7 +6,7 @@
       <RouterLink to="/users">Users</RouterLink>
       <RouterLink to="/rooms">Rooms</RouterLink>
       <RouterLink to="/bookings">Bookings</RouterLink>
-      <RouterLink to="/comments">Comments</RouterLink>
+      <RouterLink to="/reviews">Reviews</RouterLink>
       <RouterLink to="/availabilities">Availabilities</RouterLink>
     </div>
     <div class="navbar-token">
