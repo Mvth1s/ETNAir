@@ -181,4 +181,121 @@ const deleteBooking = async (req, res) => {
   }
 };
 
-module.exports = { getAllBookings, getBookingById, createBooking, deleteBooking };
+// PUT /bookings/:id - Update booking and adjust availabilities
+const updateBooking = async (req, res) => {
+  const id = parseInt(req.params.id);
+  const { startDate, endDate, roomId } = req.body;
+
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
+  }
+
+  if (!startDate || !endDate || !roomId) {
+    return res.status(400).json({ error: 'startDate, endDate and roomId are required' });
+  }
+
+  try {
+    const existingBooking = await prisma.booking.findUnique({
+      where: { id }
+    });
+
+    if (!existingBooking) {
+      return res.status(404).json({ error: 'Booking not found' });
+    }
+
+    const oldStart = new Date(existingBooking.startDate);
+    const oldEnd = new Date(existingBooking.endDate);
+
+    const newStart = new Date(startDate);
+    const newEnd = new Date(endDate);
+
+    const targetRoomId = roomId;
+
+    // Restaurer les anciennes availabilities (zone ancien booking)
+    await prisma.availability.updateMany({
+      where: {
+        roomId: existingBooking.roomId,
+        isAvailable: false,
+        startDate: { gte: oldStart },
+        endDate: { lte: oldEnd }
+      },
+      data: { isAvailable: true }
+    });
+
+    // Update booking
+    const updatedBooking = await prisma.booking.update({
+      where: { id },
+      data: {
+        startDate: newStart,
+        endDate: newEnd,
+        roomId: targetRoomId
+      }
+    });
+
+    // Refaire logique de fragmentation (comme createBooking)
+
+    const overlappingAvailabilities = await prisma.availability.findMany({
+      where: {
+        roomId: targetRoomId,
+        startDate: { lt: newEnd },
+        endDate: { gt: newStart }
+      }
+    });
+
+    for (const availability of overlappingAvailabilities) {
+      const availStart = new Date(availability.startDate);
+      const availEnd = new Date(availability.endDate);
+
+      const newAvailabilities = [];
+
+      // avant booking
+      if (availStart < newStart) {
+        newAvailabilities.push({
+          startDate: availStart,
+          endDate: newStart,
+          roomId: targetRoomId,
+          isAvailable: true
+        });
+      }
+
+      // zone booking
+      const bookingStart = newStart > availStart ? newStart : availStart;
+      const bookingEnd = newEnd < availEnd ? newEnd : availEnd;
+
+      newAvailabilities.push({
+        startDate: bookingStart,
+        endDate: bookingEnd,
+        roomId: targetRoomId,
+        isAvailable: false
+      });
+
+      // après booking
+      if (availEnd > newEnd) {
+        newAvailabilities.push({
+          startDate: newEnd,
+          endDate: availEnd,
+          roomId: targetRoomId,
+          isAvailable: true
+        });
+      }
+
+      await prisma.availability.delete({
+        where: { id: availability.id }
+      });
+
+      for (const na of newAvailabilities) {
+        await prisma.availability.create({
+          data: na
+        });
+      }
+    }
+
+    return res.status(200).json(updatedBooking);
+
+  } catch (err) {
+    console.log("UPDATE BOOKING ERROR:", err);
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+module.exports = { getAllBookings, getBookingById, createBooking, deleteBooking, updateBooking };
