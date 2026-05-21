@@ -52,8 +52,13 @@ async function fetchUsers() {
 async function createUser() {
   loading.value = true
   try {
-    const res = await client.post('/users', form.value)
-    createResponse.value = res.data
+    const res = await auth.register(
+      form.value.name,
+      form.value.email,
+      form.value.password,
+      form.value.userType
+    )
+    createResponse.value = res
   } catch (e) {
     createResponse.value = e.response?.data || { error: e.message }
   }
