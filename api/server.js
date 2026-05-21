@@ -1,9 +1,21 @@
 const express = require('express');
 const app = express();
+const cors = require('cors');
 
 // Middlewares
+
 app.use(express.json());
 // express.json() permet de lire le body des requêtes POST en JSON
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://172.16.248.210:5173"
+];
+
+app.use(cors({
+  origin: allowedOrigins,
+  credentials: true
+}));
 
 // Routes
 const userRoutes = require('./src/routes/user.routes');
