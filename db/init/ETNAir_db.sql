@@ -1,4 +1,5 @@
--- Table ETNAir
+-- Table ETNAir - Schéma conforme au Prisma Schema
+
 CREATE TYPE user_role AS ENUM ('tenant', 'owner');
 
 CREATE TABLE IF NOT EXISTS "users" (
@@ -6,54 +7,75 @@ CREATE TABLE IF NOT EXISTS "users" (
   "name" varchar NOT NULL,
   "email" varchar UNIQUE NOT NULL,
   "password" varchar NOT NULL,
-  "user_type" user_role NOT NULL
+  "user_type" user_role NOT NULL,
+  "created_at" timestamp DEFAULT now() NOT NULL,
+  "updated_at" timestamp DEFAULT now() NOT NULL
 );
-  
-CREATE TABLE IF NOT EXISTS "listing" (
+
+CREATE TABLE IF NOT EXISTS "room" (
   "id" serial PRIMARY KEY,
   "title" varchar NOT NULL,
   "description" text,
   "price" float NOT NULL,
-  "user_id" int
-);
-
-CREATE TABLE "availability" (
-  "id" serial PRIMARY KEY,
-  "listing_id" int,
-  "start_date" timestamp NOT NULL,
-  "end_date" timestamp NOT NULL,
-  "is_available" boolean DEFAULT true
-);
-
-CREATE TABLE "booking" (
-  "id" serial PRIMARY KEY,
-  "start_date" timestamp NOT NULL,
-  "end_date" timestamp NOT NULL,
+  "number_of_rooms" int,
+  "latitude" double precision NOT NULL,
+  "longitude" double precision NOT NULL,
+  "address" varchar NOT NULL,
   "user_id" int,
-  "listing_id" int
+  "created_at" timestamp DEFAULT now() NOT NULL,
+  "updated_at" timestamp DEFAULT now() NOT NULL
 );
 
-CREATE TABLE "comment" (
+CREATE TABLE IF NOT EXISTS "availability" (
+  "id" serial PRIMARY KEY,
+  "room_id" int,
+  "start_date" timestamp(6) NOT NULL,
+  "end_date" timestamp(6) NOT NULL,
+  "is_available" boolean DEFAULT true,
+  "created_at" timestamp DEFAULT now() NOT NULL,
+  "updated_at" timestamp DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "booking" (
+  "id" serial PRIMARY KEY,
+  "start_date" timestamp(6) NOT NULL,
+  "end_date" timestamp(6) NOT NULL,
+  "user_id" int,
+  "room_id" int,
+  "created_at" timestamp DEFAULT now() NOT NULL,
+  "updated_at" timestamp DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "review" (
   "id" serial PRIMARY KEY,
   "content" text NOT NULL,
-  "date_publish" timestamp DEFAULT (now()),
+  "rate" int NOT NULL,
+  "date_publish" timestamp(6) DEFAULT now(),
   "user_id" int,
-  "listing_id" int,
-  "booking_id" int
+  "room_id" int,
+  "booking_id" int,
+  "created_at" timestamp DEFAULT now() NOT NULL,
+  "updated_at" timestamp DEFAULT now() NOT NULL
 );
 
-COMMENT ON COLUMN "users"."user_type" IS 'ENUM: tenant, owner';
+-- Clés étrangères
+ALTER TABLE "room" ADD CONSTRAINT "room_user_id_fkey" 
+  FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
-ALTER TABLE "listing" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "availability" ADD CONSTRAINT "availability_room_id_fkey" 
+  FOREIGN KEY ("room_id") REFERENCES "room" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
-ALTER TABLE "availability" ADD FOREIGN KEY ("listing_id") REFERENCES "listing" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "booking" ADD CONSTRAINT "booking_user_id_fkey" 
+  FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
-ALTER TABLE "booking" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "booking" ADD CONSTRAINT "booking_room_id_fkey" 
+  FOREIGN KEY ("room_id") REFERENCES "room" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
-ALTER TABLE "booking" ADD FOREIGN KEY ("listing_id") REFERENCES "listing" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "review" ADD CONSTRAINT "review_user_id_fkey" 
+  FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
-ALTER TABLE "comment" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "review" ADD CONSTRAINT "review_room_id_fkey" 
+  FOREIGN KEY ("room_id") REFERENCES "room" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
-ALTER TABLE "comment" ADD FOREIGN KEY ("listing_id") REFERENCES "listing" ("id") DEFERRABLE INITIALLY IMMEDIATE;
-
-ALTER TABLE "comment" ADD FOREIGN KEY ("booking_id") REFERENCES "booking" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "review" ADD CONSTRAINT "review_booking_id_fkey" 
+  FOREIGN KEY ("booking_id") REFERENCES "booking" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
