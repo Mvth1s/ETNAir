@@ -88,6 +88,6 @@ model Review {
 }
 
 enum user_role {
-  tenant
-  owner
+  admin
+  client
 }

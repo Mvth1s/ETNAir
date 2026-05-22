@@ -14,8 +14,8 @@
           <input v-model="form.email" type="email" placeholder="Email" required />
           <input v-model="form.password" type="password" placeholder="Mot de passe" required />
           <select v-model="form.userType">
-            <option value="tenant">Tenant</option>
-            <option value="host">Host</option>
+            <option value="client">Client</option>
+            <option value="admin">Admin</option>
           </select>
           <button type="submit" :disabled="loading">Create User</button>
         </form>
@@ -36,7 +36,7 @@ const auth = useAuthStore()
 const loading = ref(false)
 const listResponse = ref(null)
 const createResponse = ref(null)
-const form = ref({ name: '', email: '', password: '', userType: 'tenant' })
+const form = ref({ name: '', email: '', password: '', userType: 'client' })
 
 async function fetchUsers() {
   loading.value = true
