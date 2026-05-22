@@ -11,7 +11,8 @@
         <h2>Create Review</h2>
         <form @submit.prevent="createComment">
           <textarea v-model="form.content" placeholder="Comment content" rows="4" required></textarea>
-          <input v-model="form.listingId" type="number" placeholder="Room ID" required />
+          <input v-model="form.rate" type="number" min="1" max="5" placeholder="Rate (1-5)" required />
+          <input v-model="form.roomId" type="number" placeholder="Room ID" required />
           <input v-model="form.bookingId" type="number" placeholder="Booking ID (optional)" />
           <button type="submit" :disabled="loading">Create Review</button>
         </form>
@@ -32,12 +33,12 @@ const auth = useAuthStore()
 const loading = ref(false)
 const listResponse = ref(null)
 const createResponse = ref(null)
-const form = ref({ content: '', listingId: '', bookingId: '' })
+const form = ref({ content: '', rate: '', roomId: '', bookingId: '' })
 
 async function fetchComments() {
   loading.value = true
   try {
-    const res = await client.get('/comments')
+    const res = await client.get('/reviews')
     listResponse.value = res.data
   } catch (e) {
     listResponse.value = e.response?.data || { error: e.message }
@@ -50,10 +51,11 @@ async function createComment() {
   try {
     const payload = {
       content: form.value.content,
-      listingId: parseInt(form.value.listingId),
+      rate: parseInt(form.value.rate, 10),
+      roomId: parseInt(form.value.roomId, 10),
       bookingId: form.value.bookingId ? parseInt(form.value.bookingId) : undefined
     }
-    const res = await client.post('/comments', payload)
+    const res = await client.post('/reviews', payload)
     createResponse.value = res.data
   } catch (e) {
     createResponse.value = e.response?.data || { error: e.message }

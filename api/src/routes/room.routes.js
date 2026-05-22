@@ -15,6 +15,7 @@ const createRoomValidators = [
 	body('latitude').isFloat({ min: -90, max: 90 }).withMessage('Latitude invalide').toFloat(),
 	body('longitude').isFloat({ min: -180, max: 180 }).withMessage('Longitude invalide').toFloat(),
 	body('address').trim().notEmpty().withMessage('Address is required'),
+	body('city').trim().notEmpty().withMessage('City is required'),
 	body('numberOfRooms').optional({ nullable: true }).isInt({ min: 1 }).withMessage('numberOfRooms must be >= 1').toInt(),
 	body('description').optional({ nullable: true }).isString()
 ];

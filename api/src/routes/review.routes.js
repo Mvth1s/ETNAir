@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { body, param } = require('express-validator');
-const { getAllReviews, getReviewById, createReview } = require('../controllers/review.controller');
+const { getAllReviews, getReviewById, createReview, deleteReview } = require('../controllers/review.controller');
 const authMiddleware = require('../middlewares/auth.middleware');
 const validate = require('../middlewares/validate.middleware');
 
@@ -24,5 +24,8 @@ router.get('/:id', reviewIdParamValidator, validate, getReviewById);
 
 // POST /reviews - Create a review (JWT required later)
 router.post('/', authMiddleware, createReviewValidators, validate, createReview);
+
+// DELETE /reviews/:id - Delete a review
+router.delete('/:id', authMiddleware, reviewIdParamValidator, validate, deleteReview);
 
 module.exports = router;

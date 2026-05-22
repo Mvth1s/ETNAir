@@ -3,7 +3,9 @@
     <div class="cards">
       <div class="card">
         <h2>All Rooms</h2>
+        <input v-model="filters.city" placeholder="Filter by city" />
         <button class="full-btn" @click="fetchRooms" :disabled="loading">Load rooms</button>
+        <p v-if="emptyMessage" class="empty-message">{{ emptyMessage }}</p>
         <JsonViewer :data="listResponse" />
       </div>
 
@@ -13,6 +15,11 @@
           <input v-model="form.title" placeholder="Title" required />
           <textarea v-model="form.description" placeholder="Description" rows="4"></textarea>
           <input v-model="form.price" type="number" step="0.01" placeholder="Price" required />
+          <input v-model="form.latitude" type="number" step="0.000001" placeholder="Latitude" required />
+          <input v-model="form.longitude" type="number" step="0.000001" placeholder="Longitude" required />
+          <input v-model="form.address" placeholder="Address" required />
+          <input v-model="form.city" placeholder="City" required />
+          <input v-model="form.numberOfRooms" type="number" min="1" placeholder="Number of rooms (optional)" />
           <button type="submit" :disabled="loading">Create Room</button>
         </form>
         <JsonViewer :data="createResponse" />
@@ -32,13 +39,31 @@ const auth = useAuthStore()
 const loading = ref(false)
 const listResponse = ref(null)
 const createResponse = ref(null)
-const form = ref({ title: '', description: '', price: '' })
+const emptyMessage = ref('')
+const filters = ref({ city: '' })
+const form = ref({
+  title: '',
+  description: '',
+  price: '',
+  latitude: '',
+  longitude: '',
+  address: '',
+  city: '',
+  numberOfRooms: ''
+})
 
 async function fetchRooms() {
   loading.value = true
+  emptyMessage.value = ''
   try {
-    const res = await client.get('/listings')
+    const city = filters.value.city.trim()
+    const res = await client.get('/rooms', {
+      params: city ? { city } : undefined
+    })
     listResponse.value = res.data
+    if (city && Array.isArray(res.data) && res.data.length === 0) {
+      emptyMessage.value = `Aucune annonce trouvée pour la ville "${city}".`
+    }
   } catch (e) {
     listResponse.value = e.response?.data || { error: e.message }
   }
@@ -48,8 +73,16 @@ async function fetchRooms() {
 async function createRoom() {
   loading.value = true
   try {
-    const payload = { ...form.value, price: parseFloat(form.value.price) }
-    const res = await client.post('/listings', payload)
+    const payload = {
+      ...form.value,
+      price: parseFloat(form.value.price),
+      latitude: parseFloat(form.value.latitude),
+      longitude: parseFloat(form.value.longitude),
+      numberOfRooms: form.value.numberOfRooms
+        ? parseInt(form.value.numberOfRooms, 10)
+        : undefined
+    }
+    const res = await client.post('/rooms', payload)
     createResponse.value = res.data
   } catch (e) {
     createResponse.value = e.response?.data || { error: e.message }
@@ -123,6 +156,11 @@ button[type="submit"], .full-btn {
 
 button[type="submit"]:hover, .full-btn:hover { opacity: 0.85; }
 button[type="submit"]:disabled, .full-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.empty-message {
+  color: #ffb3b3;
+  font-size: 0.9rem;
+}
 
 .btn-logout {
   background: transparent;
