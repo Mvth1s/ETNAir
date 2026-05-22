@@ -12,8 +12,8 @@ const registerValidators = [
 		.withMessage('Le mot de passe doit contenir au moins 6 caractères'),
 	body('name').trim().notEmpty().withMessage('Le nom est obligatoire'),
 	body('userType')
-		.isIn(['tenant', 'owner'])
-		.withMessage("Le type d'utilisateur doit être tenant ou owner")
+		.isIn(['admin', 'client'])
+		.withMessage("Le type d'utilisateur doit être admin ou client")
 ];
 
 const loginValidators = [

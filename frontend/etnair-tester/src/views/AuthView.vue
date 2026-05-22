@@ -10,8 +10,8 @@
           <input v-model="reg.email" type="email" placeholder="Email" required />
           <input v-model="reg.password" type="password" placeholder="Mot de passe" required />
           <select v-model="reg.userType">
-            <option value="tenant">Tenant</option>
-            <option value="host">Host</option>
+            <option value="client">Client</option>
+            <option value="admin">Admin</option>
           </select>
           <button type="submit" :disabled="loading">Register</button>
         </form>
@@ -45,7 +45,7 @@ import JsonViewer from '../components/JsonViewer.vue'
 const auth = useAuthStore()
 const loading = ref(false)
 
-const reg = ref({ name: '', email: '', password: '', userType: 'tenant' })
+const reg = ref({ name: '', email: '', password: '', userType: 'client' })
 const log = ref({ email: '', password: '' })
 const regResponse = ref(null)
 const logResponse = ref(null)
