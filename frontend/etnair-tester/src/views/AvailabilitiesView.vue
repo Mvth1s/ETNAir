@@ -53,7 +53,7 @@ async function createAvailability() {
   loading.value = true
   try {
     const payload = {
-      roomId: parseInt(form.value.roomId),
+      roomId: parseInt(form.value.roomId, 10),
       startDate: form.value.startDate,
       endDate: form.value.endDate,
       isAvailable: form.value.isAvailable === 'true'

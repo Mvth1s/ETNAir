@@ -27,10 +27,12 @@ model Room {
   title          String         @db.VarChar
   description    String?
   price          Float
+  rate           Float          @default(0)
   numberOfRooms  Int?           @map("number_of_rooms")
   latitude       Float          @db.DoublePrecision
   longitude      Float          @db.DoublePrecision
   address        String         @db.VarChar
+  city           String         @db.VarChar
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at")
   userId         Int?           @map("user_id")

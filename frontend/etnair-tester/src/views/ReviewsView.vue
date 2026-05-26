@@ -33,7 +33,7 @@ const auth = useAuthStore()
 const loading = ref(false)
 const listResponse = ref(null)
 const createResponse = ref(null)
-const form = ref({ content: '', roomId: '', bookingId: '', rate: '' })
+const form = ref({ content: '', rate: '', roomId: '', bookingId: '' })
 
 async function fetchReviews() {
   loading.value = true
@@ -51,8 +51,8 @@ async function createReview() {
   try {
     const payload = {
       content: form.value.content,
-      rate: parseInt(form.value.rate),
-      roomId: parseInt(form.value.roomId),
+      rate: parseInt(form.value.rate, 10),
+      roomId: parseInt(form.value.roomId, 10),
       bookingId: form.value.bookingId ? parseInt(form.value.bookingId) : undefined
     }
     const res = await client.post('/reviews', payload)

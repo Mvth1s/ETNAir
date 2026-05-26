@@ -3,13 +3,24 @@ const prisma = require('../config/prisma');
 // GET /rooms - Fetch all rooms
 const getAllRooms = async (req, res) => {
   try {
+    const { city } = req.query;
+    const normalizedCity = typeof city === 'string' ? city.trim() : '';
+    const where = normalizedCity
+      ? { city: { equals: normalizedCity, mode: 'insensitive' } }
+      : undefined;
     const rooms = await prisma.room.findMany({
+      where,
       include: {
-        user: { select: { id: true, name: true, email: true } }
+        user: { select: { id: true, name: true, email: true } },
+        _count: { select: { reviews: true } }
         // include: on récupère aussi les infos de l'utilisateur lié
       }
     });
-    return res.status(200).json(rooms);
+    const withRateLabel = rooms.map((room) => ({
+      ...room,
+      rateLabel: room._count.reviews > 0 ? room.rate : 'pas encore de note'
+    }));
+    return res.status(200).json(withRateLabel);
   } catch (err) {
     console.log("GET ALL ROOMS ERROR:", err);
     return res.status(500).json({ error: err.message });
@@ -28,7 +39,8 @@ const getRoomById = async (req, res) => {
     const room = await prisma.room.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, name: true, email: true } }
+        user: { select: { id: true, name: true, email: true } },
+        _count: { select: { reviews: true } }
       }
     });
 
@@ -36,7 +48,11 @@ const getRoomById = async (req, res) => {
       return res.status(404).json({ error: 'Room not found' });
     }
 
-    return res.status(200).json(room);
+    const rateLabel = room._count.reviews > 0 ? room.rate : 'pas encore de note';
+    return res.status(200).json({
+      ...room,
+      rateLabel
+    });
   } catch (err) {
     console.log("GET ROOM BY ID ERROR:", err);
     return res.status(500).json({ error: err.message });
@@ -52,13 +68,14 @@ const createRoom = async (req, res) => {
     numberOfRooms,
     latitude,
     longitude,
-    address
+    address,
+    city
   } = req.body;
 
   const userId = req.user.id; // Comes from JWT middleware
 
-  if (!title || price === undefined) {
-    return res.status(400).json({ error: 'Title and price are required' });
+  if (!title || price === undefined || !city) {
+    return res.status(400).json({ error: 'Title, price, and city are required' });
   }
 
   if (isNaN(parseFloat(price)) || parseFloat(price) < 0) {
@@ -75,6 +92,7 @@ const createRoom = async (req, res) => {
         latitude: parseFloat(latitude),
         longitude: parseFloat(longitude),
         address,
+        city,
         userId
       },
       include: {
@@ -99,7 +117,7 @@ const updateRoom = async (req, res) => {
     return res.status(400).json({ error: 'Invalid ID' });
   }
 
-  const { title, description, price } = req.body;
+  const { title, description, price, city } = req.body;
 
   try {
     const existingRoom = await prisma.room.findUnique({
@@ -115,7 +133,8 @@ const updateRoom = async (req, res) => {
       data: {
         title: title ?? existingRoom.title,
         description: description ?? existingRoom.description,
-        price: price !== undefined ? parseFloat(price) : existingRoom.price
+        price: price !== undefined ? parseFloat(price) : existingRoom.price,
+        city: city ?? existingRoom.city
       },
       include: {
         user: { select: { id: true, name: true, email: true } }
