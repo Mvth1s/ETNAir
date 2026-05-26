@@ -224,8 +224,12 @@ async function fetchRooms() {
   errorMessage.value = ''
 
   try {
+    const destination = String(searchCriteria.value.destination || '').trim()
+
     const [roomsResponse, reviewsResponse, availabilitiesResponse] = await Promise.allSettled([
-      client.get('/rooms'),
+      client.get('/rooms', {
+        params: destination ? { city: destination } : {},
+      }),
       client.get('/reviews'),
       client.get('/availabilities'),
     ])
@@ -245,7 +249,6 @@ async function fetchRooms() {
       ? availabilitiesResponse.value.data
       : []
 
-    const destination = String(searchCriteria.value.destination || '').trim().toLowerCase()
     const arrivalDate = searchCriteria.value.arrival
     const departureDate = searchCriteria.value.departure
     const minPrice = Number(filters.value.minPrice || 0)
@@ -253,13 +256,11 @@ async function fetchRooms() {
     const minRooms = Math.max(Number(filters.value.minRooms || 1), guestsToMinRooms(searchCriteria.value.guests))
 
     const filteredRooms = roomsResponse.value.data.filter((room) => {
-      const haystack = `${room.title || ''} ${room.address || ''}`.toLowerCase()
-      const matchesDestination = !destination || haystack.includes(destination)
       const matchesPrice = Number(room.price) >= minPrice && Number(room.price) <= maxPrice
       const matchesRooms = Number(room.numberOfRooms || 0) >= minRooms
       const matchesAvailability = isRoomAvailableForDates(room.id, availabilities, arrivalDate, departureDate)
 
-      return matchesDestination && matchesPrice && matchesRooms && matchesAvailability
+      return matchesPrice && matchesRooms && matchesAvailability
     })
 
     rooms.value = filteredRooms.map((room) => ({
