@@ -89,6 +89,23 @@ Définit l'image Docker de l'API. Utilisé pour conteneuriser et déployer l'app
 
 ---
 
+### `seed.js`
+Script de génération de données fictives avec [Faker](https://fakerjs.dev/). Peuple la base de données avec des users, rooms, availabilities, bookings et reviews pour faciliter le développement et les tests.
+ 
+Les volumes générés par défaut : 10 owners, 20 tenants, 30 rooms, ~70 availabilities, 40 bookings, ~24 reviews.
+ 
+> ⚠️ À n'utiliser qu'en développement — toutes les données existantes sont conservées mais des doublons peuvent apparaître.
+ 
+Pour générer les fake data :
+ 
+```bash
+docker exec -it etnair-api node seed.js
+```
+ 
+Tous les utilisateurs générés ont le mot de passe : `password123`.
+ 
+---
+
 ## Flux d'une requête
 
 ```

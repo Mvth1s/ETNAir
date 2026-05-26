@@ -3,16 +3,16 @@
     <div class="cards">
       <div class="card">
         <h2>All Reviews</h2>
-        <button class="full-btn" @click="fetchComments" :disabled="loading">Load reviews</button>
+        <button class="full-btn" @click="fetchReviews" :disabled="loading">Load reviews</button>
         <JsonViewer :data="listResponse" />
       </div>
 
       <div class="card">
         <h2>Create Review</h2>
-        <form @submit.prevent="createComment">
-          <textarea v-model="form.content" placeholder="Comment content" rows="4" required></textarea>
-          <input v-model="form.rate" type="number" min="1" max="5" placeholder="Rate (1-5)" required />
+        <form @submit.prevent="createReview">
+          <textarea v-model="form.content" placeholder="Review content" rows="4" required></textarea>
           <input v-model="form.roomId" type="number" placeholder="Room ID" required />
+          <input v-model="form.rate" type="number" min="1" max="5" placeholder="Rate (1-5)" required />
           <input v-model="form.bookingId" type="number" placeholder="Booking ID (optional)" />
           <button type="submit" :disabled="loading">Create Review</button>
         </form>
@@ -35,7 +35,7 @@ const listResponse = ref(null)
 const createResponse = ref(null)
 const form = ref({ content: '', rate: '', roomId: '', bookingId: '' })
 
-async function fetchComments() {
+async function fetchReviews() {
   loading.value = true
   try {
     const res = await client.get('/reviews')
@@ -46,7 +46,7 @@ async function fetchComments() {
   loading.value = false
 }
 
-async function createComment() {
+async function createReview() {
   loading.value = true
   try {
     const payload = {
