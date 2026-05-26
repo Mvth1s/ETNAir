@@ -46,7 +46,7 @@
     </div>
 
     <div class="navbar__actions">
-      <RouterLink to="/profile" class="actions__avatar" aria-hidden="true">
+      <RouterLink to="/profil" class="actions__avatar" aria-hidden="true">
         <div class="actions__avatar" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="8" r="4" />
