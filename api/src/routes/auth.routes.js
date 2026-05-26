@@ -4,6 +4,13 @@ const { body } = require('express-validator');
 const { register, login } = require('../controllers/auth.controller');
 const validate = require('../middlewares/validate.middleware');
 
+/**
+ * @openapi
+ * tags:
+ *   - name: Auth
+ *     description: Authentication
+ */
+
 const registerValidators = [
 	body('email').isEmail().withMessage('Email invalide').normalizeEmail(),
 	body('password')
@@ -22,9 +29,59 @@ const loginValidators = [
 ];
 
 // POST /auth/register - Register a new user
+/**
+ * @openapi
+ * /auth/register:
+ *   post:
+ *     tags: [Auth]
+ *     operationId: register
+ *     x-handler: src/controllers/auth.controller.js#register
+ *     summary: Register a new user
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             email: alice@example.com
+ *             password: password123
+ *             name: Alice Martin
+ *             userType: client
+ *     responses:
+ *       201:
+ *         description: User created
+ *       400:
+ *         description: Validation error
+ */
 router.post('/register', registerValidators, validate, register);
 
 // POST /auth/login - Login and get JWT token
+/**
+ * @openapi
+ * /auth/login:
+ *   post:
+ *     tags: [Auth]
+ *     operationId: login
+ *     x-handler: src/controllers/auth.controller.js#login
+ *     summary: Login and get JWT token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             email: alice@example.com
+ *             password: password123
+ *     responses:
+ *       200:
+ *         description: Token returned
+ *         content:
+ *           application/json:
+ *             example:
+ *               token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Invalid credentials
+ */
 router.post('/login', loginValidators, validate, login);
 
 module.exports = router;
