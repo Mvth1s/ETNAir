@@ -10,7 +10,7 @@
       <div class="card">
         <h2>Create Booking</h2>
         <form @submit.prevent="createBooking">
-          <input v-model="form.listingId" type="number" placeholder="Room ID" required />
+          <input v-model="form.roomId" type="number" placeholder="Room ID" required />
           <input v-model="form.startDate" type="date" placeholder="Start date" required />
           <input v-model="form.endDate" type="date" placeholder="End date" required />
           <button type="submit" :disabled="loading">Create Booking</button>
@@ -32,7 +32,7 @@ const auth = useAuthStore()
 const loading = ref(false)
 const listResponse = ref(null)
 const createResponse = ref(null)
-const form = ref({ listingId: '', startDate: '', endDate: '' })
+const form = ref({ roomId: '', startDate: '', endDate: '' })
 
 async function fetchBookings() {
   loading.value = true
@@ -49,7 +49,7 @@ async function createBooking() {
   loading.value = true
   try {
     const payload = {
-      listingId: parseInt(form.value.listingId),
+      roomId: parseInt(form.value.roomId),
       startDate: form.value.startDate,
       endDate: form.value.endDate
     }

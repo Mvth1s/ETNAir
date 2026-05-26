@@ -37,7 +37,7 @@ const form = ref({ title: '', description: '', price: '' })
 async function fetchRooms() {
   loading.value = true
   try {
-    const res = await client.get('/listings')
+    const res = await client.get('/rooms')
     listResponse.value = res.data
   } catch (e) {
     listResponse.value = e.response?.data || { error: e.message }
@@ -49,7 +49,7 @@ async function createRoom() {
   loading.value = true
   try {
     const payload = { ...form.value, price: parseFloat(form.value.price) }
-    const res = await client.post('/listings', payload)
+    const res = await client.post('/rooms', payload)
     createResponse.value = res.data
   } catch (e) {
     createResponse.value = e.response?.data || { error: e.message }
