@@ -22,7 +22,7 @@ import Footer from './components/Footer.vue'
 }
 
 body {
-  background: #0f0f0f;
+  background: #ffffff;
   color: #e0e0e0;
   font-family: 'Syne', sans-serif;
 }

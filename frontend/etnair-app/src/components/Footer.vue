@@ -44,7 +44,6 @@ const year = new Date().getFullYear()
 
 <style scoped>
 .site-footer {
-  margin-top: 2rem;
   border-top: 1px solid #e5e7eb;
   background: #ffffff;
   color: #111827;
