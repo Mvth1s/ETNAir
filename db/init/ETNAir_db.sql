@@ -1,6 +1,6 @@
 -- Table ETNAir - Schéma conforme au Prisma Schema
 
-CREATE TYPE user_role AS ENUM ('tenant', 'owner');
+CREATE TYPE user_role AS ENUM ('admin', 'client');
 
 CREATE TABLE IF NOT EXISTS "users" (
   "id" serial PRIMARY KEY,
@@ -17,10 +17,12 @@ CREATE TABLE IF NOT EXISTS "room" (
   "title" varchar NOT NULL,
   "description" text,
   "price" float NOT NULL,
+  "rate" float DEFAULT 0 NOT NULL,
   "number_of_rooms" int,
   "latitude" double precision NOT NULL,
   "longitude" double precision NOT NULL,
   "address" varchar NOT NULL,
+  "city" varchar NOT NULL,
   "user_id" int,
   "created_at" timestamp DEFAULT now() NOT NULL,
   "updated_at" timestamp DEFAULT now() NOT NULL
