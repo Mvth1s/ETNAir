@@ -1,6 +1,8 @@
 const express = require('express');
 const app = express();
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
 
 // Middlewares
 
@@ -18,6 +20,23 @@ app.use(cors({
   origin: allowedOrigins,
   credentials: true
 }));
+
+// Swagger
+const swaggerSpec = swaggerJsdoc({
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'ETNAir API',
+      version: '1.0.0'
+    },
+    servers: [
+      { url: 'http://localhost:3000' }
+    ]
+  },
+  apis: ['./src/routes/*.js']
+});
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes
 const userRoutes = require('./src/routes/user.routes');
