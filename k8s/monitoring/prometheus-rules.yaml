@@ -1,0 +1,152 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: etnair-alerts
+  namespace: monitoring
+  labels:
+    app: prometheus
+spec:
+  groups:
+  # Règles API
+  - name: api.rules
+    interval: 30s
+    rules:
+
+    # API down depuis 1 minute
+    - alert: ApiDown
+      expr: up{job="api"} == 0
+      for: 1m
+      labels:
+        severity: critical
+        service: api
+      annotations:
+        summary: "API ETNAir indisponible"
+        description: "L'API backend ne répond plus depuis plus d'1 minute."
+
+    # Taux d'erreur HTTP 5xx > 5%
+    - alert: ApiHighErrorRate
+      expr: |
+        sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+        /
+        sum(rate(http_requests_total[5m])) > 0.05
+      for: 2m
+      labels:
+        severity: warning
+        service: api
+      annotations:
+        summary: "Taux d'erreur API élevé"
+        description: "Plus de 5% des requêtes retournent une erreur 5xx (actuel : {{ $value | humanizePercentage }})."
+
+    # Latence P95 > 2 secondes
+    - alert: ApiHighLatency
+      expr: |
+        histogram_quantile(0.95,
+          sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+        ) > 2
+      for: 5m
+      labels:
+        severity: warning
+        service: api
+      annotations:
+        summary: "Latence API P95 > 2s"
+        description: "95% des requêtes prennent plus de 2 secondes (P95 actuel : {{ $value | humanizeDuration }})."
+
+  # Règles Pods / Conteneurs
+  - name: pods.rules
+    interval: 30s
+    rules:
+
+    # Pod en CrashLoop
+    - alert: PodCrashLooping
+      expr: rate(kube_pod_container_status_restarts_total[15m]) > 0
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Pod {{ $labels.pod }} en CrashLoop"
+        description: "Le pod {{ $labels.pod }} (conteneur {{ $labels.container }}) redémarre anormalement."
+
+    # Pod non prêt depuis 5 minutes
+    - alert: PodNotReady
+      expr: kube_pod_status_ready{condition="false"} == 1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Pod {{ $labels.pod }} non prêt"
+        description: "Le pod {{ $labels.pod }} n'est pas en état Ready depuis 5 minutes."
+
+    # CPU conteneur > 80% du limit
+    - alert: ContainerHighCPU
+      expr: |
+        (
+          sum(rate(container_cpu_usage_seconds_total{namespace="default", container!="POD", container!=""}[5m])) by (pod, container)
+          /
+          sum(kube_pod_container_resource_limits{resource="cpu", namespace="default"}) by (pod, container)
+        ) > 0.80
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "CPU élevé pour {{ $labels.pod }}"
+        description: "Le conteneur {{ $labels.container }} consomme plus de 80% de son CPU limit."
+
+    # Mémoire conteneur > 85% du limit
+    - alert: ContainerHighMemory
+      expr: |
+        (
+          sum(container_memory_usage_bytes{namespace="default", container!="POD", container!=""}) by (pod, container)
+          /
+          sum(kube_pod_container_resource_limits{resource="memory", namespace="default"}) by (pod, container)
+        ) > 0.85
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Mémoire élevée pour {{ $labels.pod }}"
+        description: "Le conteneur {{ $labels.container }} consomme plus de 85% de sa mémoire limit."
+
+  # Règles PostgreSQL 
+  - name: postgresql.rules
+    interval: 60s
+    rules:
+
+    # PostgreSQL down
+    - alert: PostgreSQLDown
+      expr: up{job="postgresql"} == 0
+      for: 1m
+      labels:
+        severity: critical
+        service: postgresql
+      annotations:
+        summary: " PostgreSQL indisponible"
+        description: "La base de données PostgreSQL ne répond plus."
+
+  # Règles Nœuds
+  - name: node.rules
+    interval: 60s
+    rules:
+
+    # Disque > 80% utilisé
+    - alert: NodeDiskPressure
+      expr: |
+        (node_filesystem_size_bytes{fstype!="tmpfs"} - node_filesystem_free_bytes{fstype!="tmpfs"})
+        / node_filesystem_size_bytes{fstype!="tmpfs"} > 0.80
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: " Disque plein sur {{ $labels.instance }}"
+        description: "L'utilisation du disque dépasse 80% sur {{ $labels.instance }} ({{ $value | humanizePercentage }})."
+
+    # Mémoire nœud > 90%
+    - alert: NodeMemoryPressure
+      expr: |
+        (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.90
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: " Mémoire critique sur {{ $labels.instance }}"
+        description: "La mémoire utilisée dépasse 90% sur {{ $labels.instance }}."
+

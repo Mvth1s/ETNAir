@@ -1,0 +1,156 @@
+
+#   Remplacer les valeurs SMTP par les vraies informations avant déploiement.
+
+# ConfigMap : configuration AlertManager 
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+data:
+  alertmanager.yml: |
+    global:
+      # Temps de résolution automatique si l'alerte disparaît
+      resolve_timeout: 5m
+      # Configuration SMTP (remplacer par vos vraies valeurs)
+      smtp_smarthost: 'smtp.gmail.com:587'
+      smtp_from: 'alerting@etnair.com'
+      smtp_auth_username: 'alerting@etnair.com'
+      smtp_auth_password: 'VOTRE_MOT_DE_PASSE_APP'
+      smtp_require_tls: true
+
+    # Templates de notification
+    templates:
+      - '/etc/alertmanager/templates/*.tmpl'
+
+    # ── Routage des alertes ────────────────────────────────────────────────
+    route:
+      # Route par défaut
+      receiver: 'email-notifications'
+      group_by: ['alertname', 'severity', 'service']
+      group_wait: 30s        # Attendre 30s avant d'envoyer (regrouper les alertes)
+      group_interval: 5m     # Intervalle entre groupes d'alertes
+      repeat_interval: 12h   # Re-notifier toutes les 12h si non résolue
+
+      routes:
+      # Alertes critiques → notification immédiate
+      - match:
+          severity: critical
+        receiver: 'email-critical'
+        group_wait: 10s
+        repeat_interval: 1h
+
+      # Alertes warning → notification normale
+      - match:
+          severity: warning
+        receiver: 'email-notifications'
+        repeat_interval: 4h
+
+    # ── Silences automatiques (inhibition) ────────────────────────────────
+    inhibit_rules:
+    # Si API est down, inhiber les alertes de latence et d'erreur
+    - source_match:
+        alertname: ApiDown
+      target_match_re:
+        alertname: 'ApiHigh.*'
+      equal: ['service']
+
+    # ── Récepteurs ────────────────────────────────────────────────────────
+    receivers:
+    - name: 'email-notifications'
+      email_configs:
+      - to: 'adminsys@etnair.com'
+        subject: '[ETNAir]  Alerte: {{ .GroupLabels.alertname }}'
+        html: |
+          <h2>Alerte ETNAir</h2>
+          <p><strong>Sévérité :</strong> {{ .GroupLabels.severity }}</p>
+          {{ range .Alerts }}
+          <hr>
+          <p><strong>Alerte :</strong> {{ .Labels.alertname }}</p>
+          <p><strong>Résumé :</strong> {{ .Annotations.summary }}</p>
+          <p><strong>Description :</strong> {{ .Annotations.description }}</p>
+          <p><strong>Depuis :</strong> {{ .StartsAt }}</p>
+          {{ end }}
+        send_resolved: true
+
+    - name: 'email-critical'
+      email_configs:
+      - to: 'adminsys@etnair.com, dev@etnair.com'
+        subject: '[ETNAir]  CRITIQUE: {{ .GroupLabels.alertname }}'
+        html: |
+          <h2 style="color:red"> Alerte Critique ETNAir</h2>
+          {{ range .Alerts }}
+          <p><strong>{{ .Annotations.summary }}</strong></p>
+          <p>{{ .Annotations.description }}</p>
+          {{ end }}
+        send_resolved: true
+
+---
+# Deployment AlertManager 
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  labels:
+    app: alertmanager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+    spec:
+      containers:
+      - name: alertmanager
+        image: prom/alertmanager:latest
+        args:
+          - "--config.file=/etc/alertmanager/alertmanager.yml"
+          - "--storage.path=/alertmanager"
+          - "--web.external-url=http://alertmanager.monitoring.svc.cluster.local:9093"
+        ports:
+        - containerPort: 9093
+          name: http
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+          limits:
+            cpu: "200m"
+            memory: "256Mi"
+        volumeMounts:
+        - name: config
+          mountPath: /etc/alertmanager
+        - name: storage
+          mountPath: /alertmanager
+        livenessProbe:
+          httpGet:
+            path: /-/healthy
+            port: 9093
+          initialDelaySeconds: 10
+          periodSeconds: 30
+      volumes:
+      - name: config
+        configMap:
+          name: alertmanager-config
+      - name: storage
+        emptyDir: {}
+
+---
+# Service AlertManager 
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  selector:
+    app: alertmanager
+  ports:
+  - port: 9093
+    targetPort: 9093
+    name: http
+  type: ClusterIP
