@@ -1,7 +1,10 @@
 // seed.js
-const { faker } = require("@faker-js/faker");
+const { fakerFR } = require("@faker-js/faker");
 const { Pool } = require("pg");
 const bcrypt = require("bcrypt");
+
+const faker = fakerFR;
+faker.seed(12345);
 
 const pool = new Pool({
   host: process.env.DB_HOST || "localhost",
@@ -12,14 +15,60 @@ const pool = new Pool({
 });
 
 // ─── Config ───────────────────────────────────────────────────────────────────
-const NB_ADMINS = 10;
-const NB_CLIENTS = 20;
-const NB_ROOMS_PER_OWNER = 3;
-const NB_BOOKINGS = 40;
-const NB_REVIEWS_PER_BOOKING = 1; // 1 review max par booking
+const NB_ADMINS = 1;
+const NB_CLIENTS = 30;
+const NB_ROOMS = 15;
+const NB_BOOKINGS_PER_ROOM = 12; // 1 booking par mois pendant 1 an
+const NB_REVIEWS_PER_ROOM = 3;
+const BASE_START_DATE = new Date("2026-06-01T00:00:00.000Z");
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const randomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const randomItem = (arr) => faker.helpers.arrayElement(arr);
+
+const ROOM_TITLE_TEMPLATES = [
+  "Appartement {type} {amenity}",
+  "Appartement {amenity} {type}",
+  "Appartement {type} proche du centre",
+  "Appartement {type} calme",
+  "Appartement {type} lumineux"
+];
+
+const ROOM_TYPES = ["T1", "T2", "T3", "studio", "duplex"];
+
+const ROOM_AMENITIES = [
+  "avec balcon",
+  "avec terrasse",
+  "avec parking",
+  "avec vue",
+  "rénové",
+  "familial"
+];
+
+const ROOM_DESC_TEMPLATES = [
+  "Bel appartement {type} {amenity}. Idéal pour un séjour court, tout équipé et confortable.",
+  "Appartement {type} {amenity} situé près des commerces et transports. Parfait pour un city break.",
+  "Appartement {type} {amenity}, spacieux et lumineux, dans un quartier agréable.",
+  "Appartement {type} {amenity} avec toutes les commodités pour un séjour paisible.",
+  "Charmant appartement {type} {amenity}, propre et fonctionnel, proche du centre-ville."
+];
+
+const makeRoomTitle = () => {
+  const type = randomItem(ROOM_TYPES);
+  const amenity = randomItem(ROOM_AMENITIES);
+  const template = randomItem(ROOM_TITLE_TEMPLATES);
+  return template
+    .replace("{type}", type)
+    .replace("{amenity}", amenity);
+};
+
+const makeRoomDescription = () => {
+  const type = randomItem(ROOM_TYPES);
+  const amenity = randomItem(ROOM_AMENITIES);
+  const template = randomItem(ROOM_DESC_TEMPLATES);
+  return template
+    .replace("{type}", type)
+    .replace("{amenity}", amenity);
+};
 
 const randomDateRange = (futureOrPast = "future") => {
   const start =
@@ -117,26 +166,25 @@ async function seedUsers() {
 async function seedRooms(admins) {
   console.log("🏠 Seeding rooms...");
   const rooms = [];
+  const admin = admins[0];
 
-  for (const admin of admins) {
-    for (let i = 0; i < NB_ROOMS_PER_OWNER; i++) {
-      const res = await pool.query(
-        `INSERT INTO room (title, description, price, number_of_rooms, latitude, longitude, address, city, user_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-        [
-          faker.lorem.words({ min: 3, max: 6 }),
-          faker.lorem.paragraph(),
-          faker.number.float({ min: 30, max: 300, fractionDigits: 2 }),
-          faker.number.int({ min: 1, max: 6 }),
-          parseFloat(faker.location.latitude()),
-          parseFloat(faker.location.longitude()),
-          faker.location.streetAddress(true),
-          faker.location.city(),
-          admin.id,
-        ]
-      );
-      rooms.push(res.rows[0].id);
-    }
+  for (let i = 0; i < NB_ROOMS; i++) {
+    const res = await pool.query(
+      `INSERT INTO room (title, description, price, number_of_rooms, latitude, longitude, address, city, user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [
+        makeRoomTitle(),
+        makeRoomDescription(),
+        faker.number.float({ min: 30, max: 300, fractionDigits: 2 }),
+        faker.number.int({ min: 1, max: 6 }),
+        parseFloat(faker.location.latitude()),
+        parseFloat(faker.location.longitude()),
+        faker.location.streetAddress(true),
+        faker.location.city(),
+        admin.id,
+      ]
+    );
+    rooms.push(res.rows[0].id);
   }
 
   console.log(`   ✓ ${rooms.length} rooms créées`);
@@ -148,11 +196,10 @@ async function seedAvailabilities(roomIds) {
   let count = 0;
 
   for (const roomId of roomIds) {
-    // Base availability: 1 year from today
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
+    // Base availability: 1 year from June 1st
+    const start = new Date(BASE_START_DATE);
     const end = new Date(start);
-    end.setFullYear(end.getFullYear() + 1);
+    end.setUTCFullYear(end.getUTCFullYear() + 1);
 
     await pool.query(
       `INSERT INTO availability (room_id, start_date, end_date, is_available)
@@ -169,19 +216,26 @@ async function seedBookings(clients, roomIds) {
   console.log("📋 Seeding bookings...");
   const bookings = [];
 
-  for (let i = 0; i < NB_BOOKINGS; i++) {
-    const client = randomItem(clients);
-    const roomId = randomItem(roomIds);
-    const { start, end } = randomDateRange("past");
+  for (const roomId of roomIds) {
+    for (let monthOffset = 0; monthOffset < NB_BOOKINGS_PER_ROOM; monthOffset++) {
+      const client = randomItem(clients);
+      const start = new Date(BASE_START_DATE);
+      start.setUTCMonth(start.getUTCMonth() + monthOffset);
+      start.setUTCDate(faker.number.int({ min: 1, max: 20 }));
+      start.setUTCHours(12, 0, 0, 0);
 
-    const res = await pool.query(
-      `INSERT INTO booking (start_date, end_date, user_id, room_id)
-       VALUES ($1, $2, $3, $4) RETURNING id, user_id, room_id`,
-      [start, end, client.id, roomId]
-    );
-    bookings.push(res.rows[0]);
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + faker.number.int({ min: 3, max: 7 }));
 
-    await updateAvailabilitiesForBooking(roomId, start, end);
+      const res = await pool.query(
+        `INSERT INTO booking (start_date, end_date, user_id, room_id)
+         VALUES ($1, $2, $3, $4) RETURNING id, user_id, room_id`,
+        [start, end, client.id, roomId]
+      );
+      bookings.push(res.rows[0]);
+
+      await updateAvailabilitiesForBooking(roomId, start, end);
+    }
   }
 
   console.log(`   ✓ ${bookings.length} bookings créés`);
@@ -192,22 +246,33 @@ async function seedReviews(bookings) {
   console.log("⭐ Seeding reviews...");
   let count = 0;
 
-  // Seulement ~60% des bookings ont une review
-  const withReview = bookings.filter(() => Math.random() < 0.6);
+  // Grouper les bookings par room
+  const bookingsByRoom = {};
+  for (const booking of bookings) {
+    if (!bookingsByRoom[booking.room_id]) {
+      bookingsByRoom[booking.room_id] = [];
+    }
+    bookingsByRoom[booking.room_id].push(booking);
+  }
 
-  for (const booking of withReview) {
-    await pool.query(
-      `INSERT INTO review (content, rate, user_id, room_id, booking_id)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [
-        faker.lorem.sentences({ min: 1, max: 3 }),
-        faker.number.int({ min: 1, max: 5 }),
-        booking.user_id,
-        booking.room_id,
-        booking.id,
-      ]
-    );
-    count++;
+  // Créer NB_REVIEWS_PER_ROOM reviews par room
+  for (const roomId in bookingsByRoom) {
+    const roomBookings = bookingsByRoom[roomId];
+    for (let i = 0; i < Math.min(NB_REVIEWS_PER_ROOM, roomBookings.length); i++) {
+      const booking = roomBookings[i];
+      await pool.query(
+        `INSERT INTO review (content, rate, user_id, room_id, booking_id)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          faker.lorem.sentences({ min: 1, max: 3 }),
+          faker.number.int({ min: 1, max: 5 }),
+          booking.user_id,
+          booking.room_id,
+          booking.id,
+        ]
+      );
+      count++;
+    }
   }
 
   console.log(`   ✓ ${count} reviews créées`);
