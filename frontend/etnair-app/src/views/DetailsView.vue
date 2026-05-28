@@ -21,7 +21,7 @@
 
       <div class="photo-grid">
         <div v-for="photo in photos" :key="photo.label" class="photo-tile">
-          <img :src="photo.url" :alt="photo.label" loading="lazy" />
+          <img :src="photo.url" :alt="photo.label" loading="lazy" referrerpolicy="no-referrer" />
           <span class="photo-label">{{ photo.label }}</span>
         </div>
       </div>
@@ -47,7 +47,7 @@
         <p class="card-eyebrow">Tarif</p>
         <p class="card-price">{{ formatPrice(room?.price) }}</p>
         <p class="card-caption">par nuit, hors frais de service</p>
-        <button class="primary-button">Reserver</button>
+        <button class="primary-button" type="button" @click="goToReservation">Reserver</button>
       </aside>
     </section>
 
@@ -75,10 +75,11 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import client from '../api/client'
 
 const route = useRoute()
+const router = useRouter()
 
 const room = ref(null)
 const reviews = ref([])
@@ -100,18 +101,37 @@ const averageRate = computed(() => {
   return (total / reviews.value.length).toFixed(1)
 })
 
+function seededShuffle(list, seed) {
+  const result = [...list]
+  let value = seed || 1
+
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    value ^= value << 13
+    value ^= value >>> 17
+    value ^= value << 5
+    const j = Math.abs(value) % (i + 1)
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+
+  return result
+}
+
 const photos = computed(() => {
-  const baseId = room.value?.id || 0
   const items = [
-    { label: 'Cuisine', tag: 'kitchen' },
-    { label: 'Salle de bain', tag: 'bathroom' },
-    { label: 'Salon', tag: 'living-room' },
-    { label: 'Chambre', tag: 'bedroom' },
+    { label: 'Cuisine', query: 'kitchen,apartment' },
+    { label: 'Salle de bain', query: 'bathroom,apartment' },
+    { label: 'Salon', query: 'living-room,apartment' },
+    { label: 'Chambre', query: 'bedroom,apartment' },
+    { label: 'Salle a manger', query: 'dining-room,apartment' },
+    { label: 'Balcon', query: 'balcony,apartment' },
   ]
 
-  return items.map((item, index) => ({
+  const seed = Number(room.value?.id) || 1
+  const selected = seededShuffle(items, seed).slice(0, 4)
+
+  return selected.map((item, index) => ({
     label: item.label,
-    url: `https://source.unsplash.com/featured/?${item.tag},apartment&sig=${baseId + index}`
+    url: `https://loremflickr.com/1600/900/${item.query}?lock=${seed + index}`,
   }))
 })
 
@@ -120,6 +140,12 @@ function formatPrice(value) {
     style: 'currency',
     currency: 'EUR',
   }).format(Number(value || 0))
+}
+
+function goToReservation() {
+  const roomId = Number(room.value?.id)
+  if (!roomId) return
+  router.push(`/reserve-room/${roomId}`)
 }
 
 async function fetchDetails() {
@@ -182,13 +208,18 @@ watch(() => route.params.id, fetchDetails)
   text-transform: uppercase;
   font-size: 0.75rem;
   letter-spacing: 0.2em;
-  color: #ff5a5f;
+  color: #7c3aed;
   font-weight: 600;
 }
 
 h1 {
   font-size: 2.2rem;
   margin: 0.3rem 0 0.5rem;
+  color: #4c1d95;
+}
+.details-main h2,
+.reviews-section h2 {
+  color: #4c1d95;
 }
 
 .location-line {
@@ -197,7 +228,7 @@ h1 {
 }
 
 .price-chip {
-  background: #111827;
+  background: #4c1d95;
   color: #ffffff;
   padding: 0.85rem 1.4rem;
   border-radius: 999px;
@@ -305,7 +336,7 @@ h1 {
 .card-eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.15em;
-  color: #ff5a5f;
+  color: #7c3aed;
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -322,7 +353,7 @@ h1 {
 }
 
 .primary-button {
-  background: #ff5a5f;
+  background: #7c3aed;
   color: #ffffff;
   border: none;
   padding: 0.85rem 1rem;
@@ -334,7 +365,7 @@ h1 {
 
 .primary-button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(255, 90, 95, 0.3);
+  box-shadow: 0 12px 24px rgba(124, 58, 237, 0.3);
 }
 
 .reviews-section {

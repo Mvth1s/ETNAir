@@ -17,7 +17,7 @@ const routes = [
   { path: '/favorites', component: FavoritesView },
   { path: '/auth', component: AuthView },
   { path: '/add-room', component: AddRoomView },
-  { path: '/reserve-room', component: ReserveRoomView },
+  { path: '/reserve-room/:id', component: ReserveRoomView },
   { path: '/profil', component: ProfilView }
 ]
 
