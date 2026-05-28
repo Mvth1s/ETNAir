@@ -4,7 +4,7 @@
       <div class="footer-brand">
         <div class="brand-badge">⌂</div>
         <div>
-          <p class="brand-name">StayNest</p>
+          <p class="brand-name">ETNA Air</p>
         </div>
       </div>
 
@@ -30,7 +30,7 @@
     </div>
 
     <div class="footer-bottom">
-      <span>© {{ year }} StayNest</span>
+      <span>© {{ year }} ETNA Air</span>
       <span>Tous droits réservés</span>
     </div>
   </footer>
