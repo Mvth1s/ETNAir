@@ -52,7 +52,7 @@ jobs:
       - name: Check frontend exists
         id: check
         run: |
-          if [ -d "./frontend" ]; then
+          if [ -f "./frontend/etnair-app/Dockerfile"  ]; then
             echo "exists=true" >> $GITHUB_OUTPUT
           else
             echo "exists=false" >> $GITHUB_OUTPUT
@@ -68,7 +68,7 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         uses: docker/build-push-action@v5
         with:
-          context: ./frontend
+          context: ./frontend/etnair-app
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/etnair-frontend:${{ github.sha }}
