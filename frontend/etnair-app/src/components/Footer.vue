@@ -30,7 +30,7 @@
     </div>
 
     <div class="footer-bottom">
-      <span>© {{ year }} StayNest</span>
+      <span>© {{ year }} ETNA Air</span>
       <span>Tous droits réservés</span>
     </div>
   </footer>
