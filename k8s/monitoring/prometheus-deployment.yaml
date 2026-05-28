@@ -44,6 +44,18 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prometheus-data-pvc
+  namespace: monitoring
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus-config
@@ -53,6 +65,17 @@ data:
     global:
       scrape_interval: 15s
       evaluation_interval: 15s
+
+    # Connexion AlertManager pour l'envoi des alertes
+    alerting:
+      alertmanagers:
+      - static_configs:
+        - targets:
+          - alertmanager.monitoring.svc.cluster.local:9093
+
+    # Fichiers de règles d'alerte (montés via le volume "rules")
+    rule_files:
+      - /etc/prometheus/rules/*.yml
 
     scrape_configs:
       - job_name: 'kubernetes-pods'
@@ -78,10 +101,16 @@ data:
           - source_labels: [__meta_kubernetes_pod_name]
             target_label: pod
 
+      # API ETNAir (service corrigé : api-service, non etnair-api)
       - job_name: 'api'
         static_configs:
-          - targets: ['etnair-api.default.svc.cluster.local:3000']
+          - targets: ['api-service.default.svc.cluster.local:3000']
         metrics_path: /metrics
+
+      # kube-state-metrics - métriques pods, déploiements, etc.
+      - job_name: 'kube-state-metrics'
+        static_configs:
+          - targets: ['kube-state-metrics.monitoring.svc.cluster.local:8080']
 
       - job_name: 'kubernetes-nodes'
         scheme: https
@@ -137,18 +166,52 @@ spec:
       serviceAccountName: prometheus
       containers:
       - name: prometheus
-        image: prom/prometheus:latest
+        image: prom/prometheus:v2.51.0
         args:
           - "--config.file=/etc/prometheus/prometheus.yml"
+          - "--storage.tsdb.path=/prometheus"
+          - "--storage.tsdb.retention.time=15d"
+          - "--web.enable-lifecycle"
         ports:
         - containerPort: 9090
+        resources:
+          requests:
+            cpu: "200m"
+            memory: "512Mi"
+          limits:
+            cpu: "500m"
+            memory: "1Gi"
+        livenessProbe:
+          httpGet:
+            path: /-/healthy
+            port: 9090
+          initialDelaySeconds: 15
+          periodSeconds: 30
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /-/ready
+            port: 9090
+          initialDelaySeconds: 10
+          periodSeconds: 15
+          failureThreshold: 3
         volumeMounts:
         - name: config
           mountPath: /etc/prometheus
+        - name: rules
+          mountPath: /etc/prometheus/rules
+        - name: storage
+          mountPath: /prometheus
       volumes:
       - name: config
         configMap:
           name: prometheus-config
+      - name: rules
+        configMap:
+          name: prometheus-rules-config
+      - name: storage
+        persistentVolumeClaim:
+          claimName: prometheus-data-pvc
 ---
 apiVersion: v1
 kind: Service

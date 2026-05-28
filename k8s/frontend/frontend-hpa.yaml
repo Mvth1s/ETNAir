@@ -31,8 +31,8 @@ spec:
         value: 1
         periodSeconds: 60
     scaleUp:
-      stabilizationWindowSeconds: 0
+      stabilizationWindowSeconds: 60
       policies:
       - type: Pods
         value: 2
-        periodSeconds: 30
+        periodSeconds: 60
