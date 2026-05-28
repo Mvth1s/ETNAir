@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     hmr: {
-      host: '172.16.248.210'
+      host: '172.25.152.49'
     }
   }
 })

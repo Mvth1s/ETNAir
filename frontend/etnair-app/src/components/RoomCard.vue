@@ -1,5 +1,5 @@
 <template>
-  <article class="room-card">
+  <article class="room-card" @click="goToDetails" style="cursor:pointer">
     <div class="room-image-wrap">
       <img :src="room.picture" :alt="room.title" class="room-image" />
     </div>
@@ -20,6 +20,7 @@
 </template>
 
 <script setup>
+import { useRouter } from 'vue-router'
 const props = defineProps({
   room: {
     type: Object,
@@ -27,10 +28,15 @@ const props = defineProps({
   },
 })
 
+const router = useRouter()
 const formattedPrice = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
   currency: 'EUR',
 }).format(props.room.price)
+
+function goToDetails() {
+  router.push(`/details/${props.room.id}`)
+}
 </script>
 
 <style scoped>
