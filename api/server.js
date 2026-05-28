@@ -58,6 +58,9 @@ app.use('/availabilities', availabilityRoutes)
 const authRoutes = require('./src/routes/auth.routes');
 app.use('/auth', authRoutes);
 
+const favoriteRoutes = require('./src/routes/favorite.routes');
+app.use('/favorites', favoriteRoutes);
+
 // Health check
 app.get('/', (req, res) => {
   res.json({ message: 'Hello, ETNAir!' });

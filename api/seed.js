@@ -20,6 +20,7 @@ const NB_CLIENTS = 30;
 const NB_ROOMS = 15;
 const NB_BOOKINGS_PER_ROOM = 12; // 1 booking par mois pendant 1 an
 const NB_REVIEWS_PER_ROOM = 3;
+const NB_FAVORITES_PER_CLIENT = 4;
 const BASE_START_DATE = new Date("2026-06-01T00:00:00.000Z");
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -242,9 +243,67 @@ async function seedBookings(clients, roomIds) {
   return bookings;
 }
 
+async function seedFavorites(clients, roomIds) {
+  console.log("💜 Seeding favorites...");
+  let count = 0;
+
+  for (const client of clients) {
+    const picked = new Set();
+
+    while (picked.size < Math.min(NB_FAVORITES_PER_CLIENT, roomIds.length)) {
+      picked.add(randomItem(roomIds));
+    }
+
+    for (const roomId of picked) {
+      await pool.query(
+        `INSERT INTO favorite (user_id, room_id)
+         VALUES ($1, $2)
+         ON CONFLICT DO NOTHING`,
+        [client.id, roomId]
+      );
+      count++;
+    }
+  }
+
+  console.log(`   ✓ ${count} favorites créés`);
+}
+
 async function seedReviews(bookings) {
   console.log("⭐ Seeding reviews...");
   let count = 0;
+
+  const REVIEW_TEMPLATES = {
+    5: [
+      "Séjour parfait, logement impeccable et très bien équipé.",
+      "Excellente expérience, tout était conforme et très agréable.",
+      "Super adresse, calme et confortable, je recommande."
+    ],
+    4: [
+      "Très bon séjour, logement propre et bien situé.",
+      "Confortable et pratique, quelques détails mineurs à améliorer.",
+      "Bon rapport qualité-prix, je reviendrai."
+    ],
+    3: [
+      "Séjour correct, le logement est conforme mais sans plus.",
+      "Globalement satisfaisant, quelques points perfectibles.",
+      "Rien d'exceptionnel mais fait le job."
+    ],
+    2: [
+      "Décevant sur certains points, confort moyen.",
+      "Logement correct mais plusieurs soucis à noter.",
+      "Expérience moyenne, il y a des améliorations à faire."
+    ],
+    1: [
+      "Mauvaise expérience, le logement ne correspondait pas aux attentes.",
+      "Très déçu, plusieurs problèmes durant le séjour.",
+      "À éviter, beaucoup de points négatifs."
+    ]
+  };
+
+  const pickReviewText = (rate) => {
+    const templates = REVIEW_TEMPLATES[rate] || REVIEW_TEMPLATES[3];
+    return randomItem(templates);
+  };
 
   // Grouper les bookings par room
   const bookingsByRoom = {};
@@ -255,23 +314,38 @@ async function seedReviews(bookings) {
     bookingsByRoom[booking.room_id].push(booking);
   }
 
-  // Créer NB_REVIEWS_PER_ROOM reviews par room
+  // Créer NB_REVIEWS_PER_ROOM reviews par room et ajuster la note du logement
   for (const roomId in bookingsByRoom) {
     const roomBookings = bookingsByRoom[roomId];
+    const baseRating = faker.number.int({ min: 2, max: 5 });
+    let sumRates = 0;
+    let reviewCount = 0;
     for (let i = 0; i < Math.min(NB_REVIEWS_PER_ROOM, roomBookings.length); i++) {
       const booking = roomBookings[i];
+      const rate = faker.number.int({ min: -1, max: 1 });
+      const finalRate = Math.min(5, Math.max(1, baseRating + rate));
       await pool.query(
         `INSERT INTO review (content, rate, user_id, room_id, booking_id)
          VALUES ($1, $2, $3, $4, $5)`,
         [
-          faker.lorem.sentences({ min: 1, max: 3 }),
-          faker.number.int({ min: 1, max: 5 }),
+          pickReviewText(finalRate),
+          finalRate,
           booking.user_id,
           booking.room_id,
           booking.id,
         ]
       );
       count++;
+      sumRates += finalRate;
+      reviewCount++;
+    }
+
+    if (reviewCount > 0) {
+      const avgRate = Math.round((sumRates / reviewCount) * 10) / 10;
+      await pool.query(
+        `UPDATE room SET rate = $1 WHERE id = $2`,
+        [avgRate, roomId]
+      );
     }
   }
 
@@ -291,6 +365,7 @@ async function main() {
     await seedAvailabilities(roomIds);
     const bookings = await seedBookings(clients, roomIds);
     await seedReviews(bookings);
+    await seedFavorites(clients, roomIds);
 
     console.log("\n Seed terminé avec succès !");
   } catch (err) {
