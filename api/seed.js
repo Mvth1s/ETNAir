@@ -20,6 +20,7 @@ const NB_CLIENTS = 30;
 const NB_ROOMS = 15;
 const NB_BOOKINGS_PER_ROOM = 12; // 1 booking par mois pendant 1 an
 const NB_REVIEWS_PER_ROOM = 3;
+const NB_FAVORITES_PER_CLIENT = 4;
 const BASE_START_DATE = new Date("2026-06-01T00:00:00.000Z");
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -242,6 +243,31 @@ async function seedBookings(clients, roomIds) {
   return bookings;
 }
 
+async function seedFavorites(clients, roomIds) {
+  console.log("💜 Seeding favorites...");
+  let count = 0;
+
+  for (const client of clients) {
+    const picked = new Set();
+
+    while (picked.size < Math.min(NB_FAVORITES_PER_CLIENT, roomIds.length)) {
+      picked.add(randomItem(roomIds));
+    }
+
+    for (const roomId of picked) {
+      await pool.query(
+        `INSERT INTO favorite (user_id, room_id)
+         VALUES ($1, $2)
+         ON CONFLICT DO NOTHING`,
+        [client.id, roomId]
+      );
+      count++;
+    }
+  }
+
+  console.log(`   ✓ ${count} favorites créés`);
+}
+
 async function seedReviews(bookings) {
   console.log("⭐ Seeding reviews...");
   let count = 0;
@@ -291,6 +317,7 @@ async function main() {
     await seedAvailabilities(roomIds);
     const bookings = await seedBookings(clients, roomIds);
     await seedReviews(bookings);
+    await seedFavorites(clients, roomIds);
 
     console.log("\n Seed terminé avec succès !");
   } catch (err) {
