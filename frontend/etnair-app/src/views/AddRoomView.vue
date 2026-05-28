@@ -92,7 +92,7 @@
           </div>
 
           <div class="form-group">
-            <label class="label">Nombre de pièces</label>
+            <label class="label">Nombre de chambres</label>
             <input
               v-model="form.numberOfRooms"
               type="number"
