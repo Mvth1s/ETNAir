@@ -1,7 +1,7 @@
 <template>
   <article class="room-card" @click="goToDetails" style="cursor:pointer">
     <div class="room-image-wrap">
-      <img :src="room.picture" :alt="room.title" class="room-image" />
+      <img :src="coverPhoto.url" :alt="coverPhoto.label" class="room-image" loading="lazy" referrerpolicy="no-referrer" />
       <button
         class="favorite-button"
         type="button"
@@ -52,6 +52,15 @@ const formattedPrice = new Intl.NumberFormat('fr-FR', {
 }).format(props.room.price)
 
 const isFavorite = computed(() => favoritesStore.isFavorite(props.room.id))
+
+const coverPhoto = computed(() => {
+  const seed = Number(props.room.id) || 1
+
+  return {
+    label: props.room.title,
+    url: `https://loremflickr.com/800/600/apartment,building,facade?lock=${seed}`,
+  }
+})
 
 function goToDetails() {
   router.push(`/details/${props.room.id}`)

@@ -4,7 +4,7 @@
       <div class="footer-brand">
         <div class="brand-badge">⌂</div>
         <div>
-          <p class="brand-name">StayNest</p>
+          <p class="brand-name">ETNA Air</p>
         </div>
       </div>
 
