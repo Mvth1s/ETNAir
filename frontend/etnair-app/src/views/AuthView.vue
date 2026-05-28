@@ -260,9 +260,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 
 // Tab state
@@ -366,7 +368,8 @@ async function handleLogin() {
 
     // Simulate redirect after 1.5s
     setTimeout(() => {
-      router.push('/home')
+      const redirect = route.query.redirect || '/home'
+      router.push(redirect)
     }, 1500)
   } catch (error) {
     console.error('Login error:', error.response?.data || error.message)
