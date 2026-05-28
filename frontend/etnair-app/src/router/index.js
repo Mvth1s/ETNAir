@@ -13,7 +13,7 @@ const routes = [
   { path: '/', redirect: '/home' },
   { path: '/home', component: HomeView },
   { path: '/explore', component: ExploreView },
-  { path: '/details', component: DetailsView },
+  { path: '/details/:id', component: DetailsView },
   { path: '/favorites', component: FavoritesView },
   { path: '/auth', component: AuthView },
   { path: '/add-room', component: AddRoomView },
