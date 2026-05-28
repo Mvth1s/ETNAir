@@ -17,18 +17,18 @@
           </label>
 
           <label class="field">
-            <span class="field-label">Arrivée</span>
+            <span class="field-label">Voyageurs</span>
+            <input v-model.number="searchCriteria.guests" type="number" min="1" placeholder="1" />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Début</span>
             <input v-model="searchCriteria.arrival" type="date" />
           </label>
 
           <label class="field">
-            <span class="field-label">Départ</span>
+            <span class="field-label">Fin</span>
             <input v-model="searchCriteria.departure" type="date" />
-          </label>
-
-          <label class="field">
-            <span class="field-label">Voyageurs</span>
-            <input v-model.number="searchCriteria.guests" type="number" min="1" placeholder="1" />
           </label>
 
           <label class="field">
