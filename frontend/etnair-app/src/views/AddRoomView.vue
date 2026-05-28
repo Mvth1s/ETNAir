@@ -14,7 +14,9 @@
         <svg class="success-checkmark" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
-        <div class="success-message">Annonce créée avec succès ! Redirection...</div>
+        <div class="success-message">Annonce créée avec succès !</div>
+        <p class="success-hint">Pense a aller dans "Mon espace" pour ajouter les disponibilites.</p>
+        <button class="success-link" type="button" @click="goToMonEspace">Aller a Mon espace</button>
       </div>
 
       <div v-if="!success" class="content-grid">
@@ -239,11 +241,14 @@ async function handleSubmit() {
     })
 
     success.value = true
-    setTimeout(() => router.push('/home'), 1500)
   } catch (err) {
     globalError.value = err.response?.data?.error || err.message || 'Erreur lors de la création'
     loading.value = false
   }
+}
+
+function goToMonEspace() {
+  router.push('/mon-espace')
 }
 </script>
 
@@ -319,6 +324,22 @@ h1 {
   font-size: 20px;
   font-weight: 700;
   color: #166534;
+}
+
+.success-hint {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.95rem;
+}
+
+.success-link {
+  border: 1px solid #c4b5fd;
+  background: #ede9fe;
+  color: #4c1d95;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .content-grid {

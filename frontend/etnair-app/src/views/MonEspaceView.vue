@@ -1,0 +1,844 @@
+<template>
+	<div class="espace-page">
+		<section class="espace-hero">
+			<div>
+				<p class="eyebrow">Mon espace</p>
+				<h1>Gerer mes reservations</h1>
+				<p class="subtitle">Consulte et ajuste tes reservations en cours.</p>
+			</div>
+		</section>
+
+		<section class="section-card">
+			<div class="section-header">
+				<h2>Mes reservations</h2>
+				<button class="ghost-button" type="button" @click="fetchAllData">Rafraichir</button>
+			</div>
+
+			<div v-if="bookingsLoading" class="status-box">Chargement des reservations...</div>
+			<div v-else-if="bookingsError" class="status-box error">{{ bookingsError }}</div>
+			<div v-else-if="userBookings.length === 0" class="status-box">Aucune reservation pour le moment.</div>
+			<div v-else class="bookings-grid">
+				<article
+					v-for="booking in userBookings"
+					:key="booking.id"
+					class="booking-card"
+				>
+					<div>
+						<h3>{{ booking.room?.title || 'Logement' }}</h3>
+						<p class="booking-dates">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</p>
+					</div>
+					<div class="booking-actions">
+						<button class="primary-button" type="button" @click="openBookingEditor(booking)">
+							Modifier dates
+						</button>
+						<button class="ghost-button" type="button" @click="deleteBooking(booking)">
+							Supprimer
+						</button>
+					</div>
+				</article>
+			</div>
+
+			<div v-if="selectedBooking" class="booking-editor">
+				<div class="editor-header">
+					<div>
+						<h3>Modifier la reservation</h3>
+						<p class="editor-subtitle">{{ selectedBooking.room?.title || 'Logement' }}</p>
+					</div>
+					<button class="ghost-button" type="button" @click="closeBookingEditor">Fermer</button>
+				</div>
+
+				<div class="calendar-card">
+					<div class="calendar-header">
+						<button class="nav-button" type="button" @click="goPrevMonth">←</button>
+						<div class="month-title">{{ monthLabel }}</div>
+						<button class="nav-button" type="button" @click="goNextMonth">→</button>
+					</div>
+
+					<div class="weekday-row">
+						<span v-for="day in weekDays" :key="day" class="weekday">{{ day }}</span>
+					</div>
+
+					<div class="calendar-grid">
+						<button
+							v-for="cell in monthCells"
+							:key="cell.key"
+							class="day-cell"
+							:class="dayClasses(cell)"
+							type="button"
+							:disabled="cell.isEmpty || cell.status !== 'available'"
+							@click="handleDayClick(cell)"
+						>
+							<span v-if="!cell.isEmpty">{{ cell.label }}</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="editor-actions">
+					<div>
+						<p class="summary-line">Arrivee: <strong>{{ formattedStart || '-' }}</strong></p>
+						<p class="summary-line">Depart: <strong>{{ formattedEnd || '-' }}</strong></p>
+						<p class="summary-helper">Selectionne une nouvelle plage disponible.</p>
+					</div>
+					<button class="primary-button" type="button" @click="updateBookingDates">
+						Mettre a jour
+					</button>
+				</div>
+				<p v-if="bookingStatus" class="status-message">{{ bookingStatus }}</p>
+			</div>
+		</section>
+
+		<section class="section-card">
+			<div class="section-header">
+				<h2>Gerer mes logements</h2>
+				<div class="section-actions">
+					<p class="subtitle">Ajoute des disponibilites et consulte les reservations.</p>
+					<button class="primary-button" type="button" @click="goToAddRoom">
+						Ajouter un nouveau logement
+					</button>
+				</div>
+			</div>
+
+			<div v-if="roomsLoading" class="status-box">Chargement des logements...</div>
+			<div v-else-if="roomsError" class="status-box error">{{ roomsError }}</div>
+			<div v-else-if="ownerRooms.length === 0" class="status-box">Aucun logement publie.</div>
+			<div v-else class="rooms-grid">
+				<article v-for="room in ownerRooms" :key="room.id" class="room-card">
+					<div class="room-head">
+						<h3>{{ room.title }}</h3>
+						<p class="room-meta">{{ room.city }}</p>
+					</div>
+					<div class="room-actions">
+						<button class="ghost-button" type="button" @click="deleteRoom(room)">
+							Supprimer le logement
+						</button>
+					</div>
+
+					<form class="availability-form" @submit.prevent="createAvailability(room.id)">
+						<label>
+							Debut
+							<input v-model="availabilityForms[room.id].startDate" type="date" required />
+						</label>
+						<label>
+							Fin
+							<input v-model="availabilityForms[room.id].endDate" type="date" required />
+						</label>
+						<label class="checkbox">
+							<input v-model="availabilityForms[room.id].isAvailable" type="checkbox" />
+							Disponible
+						</label>
+						<button class="primary-button" type="submit">Ajouter</button>
+					</form>
+					<p v-if="availabilityForms[room.id].status" class="status-message">
+						{{ availabilityForms[room.id].status }}
+					</p>
+
+					<div class="room-bookings">
+						<h4>Reservations de ce logement</h4>
+						<div v-if="roomBookings(room.id).length === 0" class="muted">Aucune reservation.</div>
+						<ul v-else>
+							<li v-for="booking in roomBookings(room.id)" :key="booking.id">
+								{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}
+							</li>
+						</ul>
+					</div>
+
+					<div class="room-availabilities">
+						<h4>Disponibilites</h4>
+						<div v-if="roomAvailabilities(room.id).length === 0" class="muted">Aucune disponibilite.</div>
+						<ul v-else>
+							<li v-for="availability in roomAvailabilities(room.id)" :key="availability.id">
+								{{ formatDate(availability.startDate) }} → {{ formatDate(availability.endDate) }}
+								<span class="pill" :class="availability.isAvailable ? 'pill-available' : 'pill-blocked'">
+									{{ availability.isAvailable ? 'Disponible' : 'Indisponible' }}
+								</span>
+							</li>
+						</ul>
+					</div>
+				</article>
+			</div>
+		</section>
+	</div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import client from '../api/client'
+import { useAuthStore } from '../stores/auth'
+
+const authStore = useAuthStore()
+const router = useRouter()
+
+const bookings = ref([])
+const bookingsLoading = ref(false)
+const bookingsError = ref('')
+const bookingStatus = ref('')
+
+const rooms = ref([])
+const roomsLoading = ref(false)
+const roomsError = ref('')
+const availabilities = ref([])
+
+const selectedBooking = ref(null)
+const bookingStart = ref(null)
+const bookingEnd = ref(null)
+const currentMonth = ref(new Date())
+const bookingAvailabilities = ref([])
+
+const availabilityForms = ref({})
+
+const weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+
+const userBookings = computed(() => {
+	const userId = authStore.user?.id
+	return bookings.value.filter((booking) => Number(booking.userId) === Number(userId))
+})
+
+const ownerRooms = computed(() => {
+	const userId = authStore.user?.id
+	return rooms.value.filter((room) => Number(room.userId) === Number(userId))
+})
+
+const formattedStart = computed(() => formatDate(bookingStart.value))
+const formattedEnd = computed(() => formatDate(bookingEnd.value))
+
+const monthLabel = computed(() => {
+	const date = currentMonth.value
+	return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date)
+})
+
+const monthCells = computed(() => buildMonthCells(currentMonth.value))
+
+function formatDate(date) {
+	if (!date) return ''
+	return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(date))
+}
+
+
+function startOfMonth(date) {
+	return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+function endOfMonth(date) {
+	return new Date(date.getFullYear(), date.getMonth() + 1, 0)
+}
+
+function goPrevMonth() {
+	currentMonth.value = new Date(currentMonth.value.getFullYear(), currentMonth.value.getMonth() - 1, 1)
+}
+
+function goNextMonth() {
+	currentMonth.value = new Date(currentMonth.value.getFullYear(), currentMonth.value.getMonth() + 1, 1)
+}
+
+function availabilityStatus(date) {
+	const day = new Date(date)
+
+	if (isDayInSelectedBooking(day)) {
+		return 'available'
+	}
+
+	const blocked = bookingAvailabilities.value.some((availability) => {
+		if (availability.isAvailable !== false) return false
+		return isDateInRange(day, availability)
+	})
+
+	if (blocked) return 'blocked'
+
+	const available = bookingAvailabilities.value.some((availability) => {
+		if (availability.isAvailable !== true) return false
+		return isDateInRange(day, availability)
+	})
+
+	return available ? 'available' : 'unavailable'
+}
+
+function isDayInSelectedBooking(day) {
+	if (!selectedBooking.value) return false
+	const start = new Date(selectedBooking.value.startDate)
+	const end = new Date(selectedBooking.value.endDate)
+	return day >= start && day < end
+}
+
+function isDateInRange(date, availability) {
+	const start = new Date(availability.startDate)
+	const end = new Date(availability.endDate)
+	return date >= start && date < end
+}
+
+function buildMonthCells(date) {
+	const start = startOfMonth(date)
+	const end = endOfMonth(date)
+	const firstWeekday = (start.getDay() + 6) % 7
+	const daysInMonth = end.getDate()
+	const cells = []
+
+	for (let i = 0; i < firstWeekday; i += 1) {
+		cells.push({ key: `empty-${i}`, isEmpty: true })
+	}
+
+	for (let day = 1; day <= daysInMonth; day += 1) {
+		const cellDate = new Date(date.getFullYear(), date.getMonth(), day)
+		const status = availabilityStatus(cellDate)
+		cells.push({
+			key: cellDate.toISOString(),
+			label: day,
+			date: cellDate,
+			status,
+			isEmpty: false,
+		})
+	}
+
+	return cells
+}
+
+function isSameDay(a, b) {
+	return a && b && a.toDateString() === b.toDateString()
+}
+
+function isBetween(date, start, end) {
+	if (!start || !end) return false
+	return date > start && date < end
+}
+
+function dayClasses(cell) {
+	if (cell.isEmpty) return 'is-empty'
+
+	const classes = [`is-${cell.status}`]
+	if (isSameDay(cell.date, bookingStart.value)) classes.push('is-start')
+	if (isSameDay(cell.date, bookingEnd.value)) classes.push('is-end')
+	if (isBetween(cell.date, bookingStart.value, bookingEnd.value)) classes.push('is-range')
+	return classes
+}
+
+function handleDayClick(cell) {
+	if (cell.isEmpty || cell.status !== 'available') return
+
+	bookingStatus.value = ''
+
+	if (!bookingStart.value || bookingEnd.value) {
+		bookingStart.value = cell.date
+		bookingEnd.value = null
+		return
+	}
+
+	if (cell.date <= bookingStart.value) {
+		bookingStart.value = cell.date
+		bookingEnd.value = null
+		return
+	}
+
+	if (!isRangeAvailable(bookingStart.value, cell.date)) {
+		bookingStatus.value = 'La periode contient des dates indisponibles.'
+		return
+	}
+
+	bookingEnd.value = cell.date
+}
+
+function isRangeAvailable(start, end) {
+	const cursor = new Date(start)
+	while (cursor <= end) {
+		if (availabilityStatus(cursor) !== 'available') return false
+		cursor.setDate(cursor.getDate() + 1)
+	}
+	return true
+}
+
+async function fetchAllData() {
+	bookingsLoading.value = true
+	roomsLoading.value = true
+	bookingsError.value = ''
+	roomsError.value = ''
+
+	try {
+		const [bookingsRes, roomsRes] = await Promise.all([
+			client.get('/bookings'),
+			client.get('/rooms'),
+		])
+
+		bookings.value = bookingsRes.data
+		rooms.value = roomsRes.data
+
+		try {
+			const availRes = await client.get('/availabilities')
+			availabilities.value = availRes.data
+
+			if (selectedBooking.value) {
+				bookingAvailabilities.value = availRes.data.filter(
+					(availability) => availability.roomId === selectedBooking.value.roomId
+				)
+			}
+		} catch {
+			availabilities.value = []
+			if (selectedBooking.value) {
+				bookingAvailabilities.value = []
+			}
+		}
+
+		ownerRooms.value.forEach((room) => {
+			if (!availabilityForms.value[room.id]) {
+				availabilityForms.value[room.id] = {
+					startDate: '',
+					endDate: '',
+					isAvailable: true,
+					status: '',
+				}
+			}
+		})
+	} catch (error) {
+		bookingsError.value = 'Impossible de charger les reservations.'
+		roomsError.value = 'Impossible de charger les logements.'
+	} finally {
+		bookingsLoading.value = false
+		roomsLoading.value = false
+	}
+}
+
+function roomBookings(roomId) {
+	return bookings.value.filter((booking) => Number(booking.roomId) === Number(roomId))
+}
+
+function roomAvailabilities(roomId) {
+	return availabilities.value.filter((availability) => Number(availability.roomId) === Number(roomId))
+}
+
+async function openBookingEditor(booking) {
+	selectedBooking.value = booking
+	bookingStart.value = new Date(booking.startDate)
+	bookingEnd.value = new Date(booking.endDate)
+	currentMonth.value = new Date(booking.startDate)
+	bookingStatus.value = ''
+
+	try {
+		const res = await client.get('/availabilities')
+		bookingAvailabilities.value = res.data.filter((availability) => availability.roomId === booking.roomId)
+	} catch {
+		bookingAvailabilities.value = []
+	}
+}
+
+function closeBookingEditor() {
+	selectedBooking.value = null
+	bookingStart.value = null
+	bookingEnd.value = null
+	bookingAvailabilities.value = []
+}
+
+async function updateBookingDates() {
+	if (!selectedBooking.value || !bookingStart.value || !bookingEnd.value) {
+		bookingStatus.value = 'Selectionne une nouvelle plage.'
+		return
+	}
+
+	try {
+		await client.put(`/bookings/${selectedBooking.value.id}`, {
+			roomId: selectedBooking.value.roomId,
+			startDate: new Date(bookingStart.value).toISOString(),
+			endDate: new Date(bookingEnd.value).toISOString(),
+		})
+
+		bookingStatus.value = 'Reservation mise a jour.'
+		await fetchAllData()
+		closeBookingEditor()
+	} catch (error) {
+		bookingStatus.value = 'Impossible de mettre a jour la reservation.'
+	}
+}
+
+async function deleteBooking(booking) {
+	try {
+		await client.delete(`/bookings/${booking.id}`)
+		bookingStatus.value = 'Reservation supprimee.'
+		await fetchAllData()
+	} catch (error) {
+		bookingStatus.value = 'Impossible de supprimer la reservation.'
+	}
+}
+
+async function createAvailability(roomId) {
+	const form = availabilityForms.value[roomId]
+	if (!form.startDate || !form.endDate) {
+		form.status = 'Dates requises.'
+		return
+	}
+
+	try {
+		await client.post('/availabilities', {
+			roomId,
+			startDate: new Date(form.startDate).toISOString(),
+			endDate: new Date(form.endDate).toISOString(),
+			isAvailable: form.isAvailable,
+		})
+
+		form.status = 'Disponibilite ajoutee.'
+		await fetchAllData()
+
+		if (selectedBooking.value?.roomId === roomId) {
+			bookingAvailabilities.value = availabilities.value.filter(
+				(availability) => availability.roomId === roomId
+			)
+		}
+	} catch (error) {
+		form.status = 'Impossible de creer la disponibilite.'
+	}
+}
+
+async function deleteRoom(room) {
+	try {
+		await client.delete(`/rooms/${room.id}`)
+		await fetchAllData()
+	} catch (error) {
+		roomsError.value = 'Impossible de supprimer le logement.'
+	}
+}
+
+onMounted(fetchAllData)
+
+function goToAddRoom() {
+	router.push('/add-room')
+}
+</script>
+
+<style scoped>
+.espace-page {
+	min-height: 100vh;
+	padding: 2.5rem 1.5rem 4rem;
+	background: linear-gradient(180deg, #ffffff 0%, #f8f7fb 100%);
+	color: #111827;
+	display: flex;
+	flex-direction: column;
+	gap: 2rem;
+}
+
+.espace-hero {
+	max-width: 1100px;
+	margin: 0 auto;
+	width: 100%;
+}
+
+.eyebrow {
+	text-transform: uppercase;
+	font-size: 0.75rem;
+	letter-spacing: 0.2em;
+	color: #7c3aed;
+	font-weight: 600;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	color: #4c1d95;
+}
+
+.subtitle {
+	color: #6b7280;
+	margin: 0;
+}
+
+.section-card {
+	max-width: 1100px;
+	margin: 0 auto;
+	width: 100%;
+	background: #ffffff;
+	border-radius: 20px;
+	padding: 1.8rem;
+	box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+	display: flex;
+	flex-direction: column;
+	gap: 1.4rem;
+}
+
+.section-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.section-actions {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+.ghost-button {
+	background: transparent;
+	border: 1px solid #e5e7eb;
+	color: #111827;
+	padding: 0.6rem 1rem;
+	border-radius: 999px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.bookings-grid,
+.rooms-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 1rem;
+}
+
+.booking-card,
+.room-card {
+	border: 1px solid #ede9fe;
+	border-radius: 16px;
+	padding: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+	background: #faf9ff;
+}
+
+.booking-actions,
+.room-actions {
+	display: flex;
+	gap: 0.6rem;
+	flex-wrap: wrap;
+}
+
+.booking-dates {
+	color: #6b7280;
+	margin: 0.25rem 0 0;
+}
+
+.booking-editor {
+	border-radius: 18px;
+	border: 1px dashed #c4b5fd;
+	padding: 1.4rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.2rem;
+	background: #f8f5ff;
+}
+
+.editor-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.editor-subtitle {
+	margin: 0;
+	color: #6b7280;
+}
+
+.calendar-card {
+	background: #ffffff;
+	border-radius: 20px;
+	padding: 1.4rem;
+	box-shadow: 0 12px 24px rgba(76, 29, 149, 0.08);
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.calendar-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.month-title {
+	font-size: 1.1rem;
+	font-weight: 700;
+	text-transform: capitalize;
+}
+
+.nav-button {
+	background: #ede9fe;
+	border: none;
+	padding: 0.4rem 0.8rem;
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.weekday-row {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 0.5rem;
+	color: #6b7280;
+	font-size: 0.85rem;
+	text-transform: uppercase;
+	font-weight: 600;
+}
+
+.calendar-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+
+.day-cell {
+	aspect-ratio: 1 / 1;
+	border-radius: 14px;
+	border: none;
+	background: #f9fafb;
+	font-weight: 600;
+	cursor: pointer;
+	color: #111827;
+}
+
+.day-cell:disabled {
+	cursor: not-allowed;
+}
+
+.day-cell.is-empty {
+	background: transparent;
+	cursor: default;
+}
+
+.day-cell.is-available {
+	background: #ede9fe;
+	color: #4c1d95;
+}
+
+.day-cell.is-blocked,
+.day-cell.is-unavailable {
+	background: #9ca3af;
+	color: #1f2937;
+}
+
+.day-cell.is-range,
+.day-cell.is-start,
+.day-cell.is-end {
+	background: #7c3aed;
+	color: #ffffff;
+}
+
+.editor-actions {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+.summary-line {
+	margin: 0;
+	color: #374151;
+}
+
+.summary-helper {
+	margin: 0.3rem 0 0;
+	color: #6b7280;
+	font-size: 0.9rem;
+}
+
+.availability-form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 0.8rem;
+	align-items: end;
+}
+
+.availability-form label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	font-size: 0.85rem;
+	color: #4b5563;
+}
+
+.availability-form input[type='date'] {
+	padding: 0.4rem 0.6rem;
+	border-radius: 10px;
+	border: 1px solid #e5e7eb;
+}
+
+.availability-form .checkbox {
+	flex-direction: row;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.room-bookings {
+	margin-top: 0.8rem;
+	border-top: 1px solid #ede9fe;
+	padding-top: 0.8rem;
+}
+
+.room-availabilities {
+	margin-top: 0.8rem;
+	border-top: 1px solid #ede9fe;
+	padding-top: 0.8rem;
+}
+
+.room-bookings ul {
+	padding-left: 1.1rem;
+	margin: 0.4rem 0 0;
+	color: #4b5563;
+}
+
+.room-availabilities ul {
+	padding-left: 1.1rem;
+	margin: 0.4rem 0 0;
+	color: #4b5563;
+}
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.15rem 0.5rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	margin-left: 0.5rem;
+}
+
+.pill-available {
+	background: #ede9fe;
+	color: #4c1d95;
+}
+
+.pill-blocked {
+	background: #e5e7eb;
+	color: #374151;
+}
+
+.room-meta {
+	color: #6b7280;
+	margin: 0.2rem 0 0;
+}
+
+.primary-button {
+	background: #7c3aed;
+	color: #ffffff;
+	border: none;
+	padding: 0.85rem 1rem;
+	border-radius: 12px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.status-box {
+	background: #ffffff;
+	border-radius: 16px;
+	padding: 1rem 1.2rem;
+	box-shadow: 0 10px 18px rgba(15, 23, 42, 0.06);
+}
+
+.status-box.error {
+	color: #b91c1c;
+}
+
+.status-message {
+	font-size: 0.9rem;
+	color: #6b7280;
+}
+
+.muted {
+	color: #6b7280;
+}
+
+@media (max-width: 900px) {
+	.section-card {
+		padding: 1.2rem;
+	}
+}
+</style>

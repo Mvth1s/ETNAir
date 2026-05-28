@@ -46,7 +46,18 @@
             <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
         </span>
-        <span>Héberger</span>
+        <span>Devenir Hôte</span>
+      </RouterLink>
+
+      <RouterLink to="/mon-espace" class="nav__pill" :class="{ active: route.path === '/mon-espace' }">
+        <span class="nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M6.5 10.5V20h11V10.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M9.5 20v-5h5v5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span>Mon espace</span>
       </RouterLink>
     </div>
 

@@ -261,7 +261,7 @@ async function fetchRooms() {
       const matchesAvailability = isRoomAvailableForDates(room.id, availabilities, arrivalDate, departureDate)
 
       return matchesPrice && matchesRooms && matchesAvailability
-    })
+    }).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
 
     rooms.value = filteredRooms.map((room) => ({
       ...room,
