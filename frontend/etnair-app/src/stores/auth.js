@@ -56,7 +56,7 @@ export const useAuthStore = defineStore('auth', () => {
     setToken(res.data.token)
 
     const payload = JSON.parse(atob(res.data.token.split('.')[1]))
-    const profile = await client.get(`/user/${payload.id}`)
+    const profile = await client.get(`/users/${payload.id}`)
     user.value = { ...user.value, name: profile.data.name }
 
     return res.data
