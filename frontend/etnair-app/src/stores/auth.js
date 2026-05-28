@@ -18,6 +18,10 @@ export const useAuthStore = defineStore('auth', () => {
         if (!isExpired) {
           token.value = savedToken
           user.value = payload
+
+          client.get(`/users/${payload.id}`).then(res => {
+            user.value = { ...user.value, name: res.data.name }
+          }).catch(() => {})
         } else {
           localStorage.removeItem('token')
           token.value = null
@@ -33,7 +37,9 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = newToken
     localStorage.setItem('token', newToken)
     try {
-      user.value = JSON.parse(atob(newToken.split('.')[1]))
+      const payload = JSON.parse(atob(newToken.split('.')[1]))
+      console.log('Token payload:', payload)  // ajouter
+      user.value = payload
     } catch {
       user.value = null
     }
@@ -48,6 +54,11 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(email, password) {
     const res = await client.post('/auth/login', { email, password })
     setToken(res.data.token)
+
+    const payload = JSON.parse(atob(res.data.token.split('.')[1]))
+    const profile = await client.get(`/user/${payload.id}`)
+    user.value = { ...user.value, name: profile.data.name }
+
     return res.data
   }
 

@@ -46,13 +46,12 @@
     </div>
 
     <div class="navbar__actions">
-      <RouterLink to="/profil" class="actions__avatar" aria-hidden="true">
-        <div class="actions__avatar" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M5 20c1.5-3.5 5-5 7-5s5.5 1.5 7 5" stroke-linecap="round" />
-          </svg>
-        </div>
+      <RouterLink to="/profil" class="actions__avatar">
+        <span v-if="auth.user" class="avatar__name">{{ auth.user.name }}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 20c1.5-3.5 5-5 7-5s5.5 1.5 7 5" stroke-linecap="round" />
+        </svg>
       </RouterLink>
     </div>
   </nav>
@@ -60,8 +59,10 @@
 
 <script setup>
 import { useRoute, RouterLink } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
+const auth = useAuthStore()
 </script>
 
 <style scoped>
@@ -168,7 +169,6 @@ const route = useRoute()
   flex-shrink: 0;
 }
 
-.actions__menu,
 .actions__avatar {
   border: 1px solid rgba(124, 58, 237, 0.18);
   border-radius: 999px;
@@ -177,23 +177,24 @@ const route = useRoute()
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
+  min-width: 2rem;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  gap: 0rem;
 }
 
-.actions__menu {
-  width: 2.75rem;
-  height: 2.75rem;
-  cursor: pointer;
-}
-
-.actions__menu svg,
 .actions__avatar svg {
   width: 1.15rem;
   height: 1.15rem;
+  flex-shrink: 0;
 }
 
-.actions__avatar {
-  width: 2.75rem;
-  height: 2.75rem;
+.avatar__name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
 }
 
 @media (max-width: 900px) {
