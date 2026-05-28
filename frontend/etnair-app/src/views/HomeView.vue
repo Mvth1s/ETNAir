@@ -3,7 +3,7 @@
     <section class="hero-section">
       <div class="hero-overlay"></div>
       <div class="hero-content">
-        <p class="eyebrow">StayNest</p>
+        <p class="eyebrow">ETNA Air</p>
         <h1>Trouvez votre lieu idéal</h1>
         <p class="hero-subtitle">
           Découvrez des logements uniques et réservez votre prochaine escapade en quelques clics.
