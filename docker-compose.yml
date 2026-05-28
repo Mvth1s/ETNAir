@@ -48,7 +48,17 @@ services:
       - db
     networks:
       - etnair-network
-    
+  
+  front:
+    build: ./frontend/etnair-app
+    container_name: etnair-front
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks:
+      - etnair-network
 
   pgadmin:
     image: dpage/pgadmin4
