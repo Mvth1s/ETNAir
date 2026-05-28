@@ -25,7 +25,7 @@
             </label>
 
             <label class="field">
-              <span class="field-label">Arrivée</span>
+              <span class="field-label">Début</span>
               <div class="input-wrap">
                 <span class="input-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -40,7 +40,7 @@
             </label>
 
             <label class="field">
-              <span class="field-label">Départ</span>
+              <span class="field-label">Fin</span>
               <div class="input-wrap">
                 <span class="input-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
