@@ -41,12 +41,7 @@
         <p class="summary-line">Arrivee: <strong>{{ formattedStart || '-' }}</strong></p>
         <p class="summary-line">Depart: <strong>{{ formattedEnd || '-' }}</strong></p>
         <p class="summary-helper">Clique sur une date de debut puis une date de fin.</p>
-        <button
-          class="primary-button"
-          type="button"
-          :disabled="!selectedStart || !selectedEnd"
-          @click="confirmBooking"
-        >
+        <button class="primary-button" type="button" @click="confirmBooking">
           Confirmer la reservation
         </button>
         <p v-if="statusMessage" class="status-message">{{ statusMessage }}</p>
@@ -221,9 +216,30 @@ function isRangeAvailable(start, end) {
   return true
 }
 
-function confirmBooking() {
-  if (!selectedStart.value || !selectedEnd.value) return
-  statusMessage.value = "Reservation en attente d'authentification."
+async function confirmBooking() {
+  if (!selectedStart.value || !selectedEnd.value) {
+    statusMessage.value = 'Selectionne une date de debut et de fin.'
+    return
+  }
+
+  statusMessage.value = ''
+  try {
+    await client.post('/bookings', {
+      roomId: Number(route.params.id),
+      startDate: toNoon(selectedStart.value).toISOString(),
+      endDate: toNoon(selectedEnd.value).toISOString(),
+    })
+
+    statusMessage.value = 'Reservation confirmee.'
+    await fetchRoomDetails()
+  } catch (error) {
+    if (error?.response?.status === 401) {
+      statusMessage.value = 'Connexion requise pour reserver.'
+      return
+    }
+
+    statusMessage.value = 'Impossible de creer la reservation.'
+  }
 }
 
 async function fetchRoomDetails() {

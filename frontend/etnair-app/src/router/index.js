@@ -9,6 +9,7 @@ import AuthView from '../views/AuthView.vue'
 import AddRoomView from '../views/AddRoomView.vue'
 import ReserveRoomView from '../views/ReserveRoomView.vue'
 import ProfilView from '../views/ProfilView.vue'
+import MonEspaceView from '../views/MonEspaceView.vue'
 
 const routes = [
   { path: '/', redirect: '/home' },
@@ -19,7 +20,8 @@ const routes = [
   { path: '/auth', component: AuthView },
   { path: '/add-room', component: AddRoomView, meta: { requiresAuth: true }  },
   { path: '/reserve-room/:id', component: ReserveRoomView, meta: { requiresAuth: true }  },
-  { path: '/profil', component: ProfilView, meta: { requiresAuth: true }  }
+  { path: '/profil', component: ProfilView, meta: { requiresAuth: true }  },
+  { path: '/mon-espace', component: MonEspaceView, meta: { requiresAuth: true } }
 ]
 
 const router = createRouter({
