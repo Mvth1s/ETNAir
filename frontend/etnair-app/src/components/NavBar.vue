@@ -2,12 +2,11 @@
   <nav class="navbar">
     <div class="navbar__brand">
       <div class="brand__icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M3 10.5 12 3l9 7.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M5.5 9.5V21h13V9.5" stroke-linecap="round" stroke-linejoin="round" />
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 12 2a1.5 1.5 0 0 0-1.5 1.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" />
         </svg>
       </div>
-      <span class="brand__name">StayNest</span>
+      <span class="brand__name">ETNA Air</span>
     </div>
 
     <div class="navbar__links">

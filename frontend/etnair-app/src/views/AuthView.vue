@@ -29,7 +29,7 @@
               <polyline points="9 22 9 12 15 12 15 22"></polyline>
             </svg>
           </div>
-          <div class="brand-text">StayNest</div>
+          <div class="brand-text">ETNA Air</div>
         </div>
 
         <h1 class="title">Bon retour !</h1>
@@ -174,7 +174,7 @@
     <div v-if="activeTab === 'register'" class="card-container">
       <div class="card register-card">
         <h1 class="title">Créer un compte</h1>
-        <p class="subtitle">Rejoignez StayNest dès aujourd'hui</p>
+        <p class="subtitle">Rejoignez ETNA Air dès aujourd'hui</p>
 
         <div v-if="registerError" class="error-banner">
           {{ registerError }}

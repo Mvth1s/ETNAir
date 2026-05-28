@@ -87,8 +87,8 @@
 
     <section class="benefits-section">
       <div class="section-header">
-        <p class="section-kicker">Pourquoi choisir StayNest ?</p>
-        <h2>Pourquoi choisir StayNest ?</h2>
+        <p class="section-kicker">Pourquoi choisir ETNA Air ?</p>
+        <h2>Pourquoi choisir ETNA Air ?</h2>
       </div>
 
       <div class="benefits-grid">
