@@ -63,7 +63,7 @@
 
     <div class="navbar__actions">
       <RouterLink to="/profil" class="actions__avatar">
-        <span v-if="auth.user" class="avatar__name">{{ auth.user.name }}</span>
+        <span v-if="auth.user" class="avatar__name">{{ auth.user.firstName }} {{ auth.user.lastName }}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <circle cx="12" cy="8" r="4" />
           <path d="M5 20c1.5-3.5 5-5 7-5s5.5 1.5 7 5" stroke-linecap="round" />
