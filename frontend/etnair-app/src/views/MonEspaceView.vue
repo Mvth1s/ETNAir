@@ -1,163 +1,222 @@
 <template>
-	<div class="espace-page">
-		<section class="espace-hero">
-			<div>
-				<p class="eyebrow">Mon espace</p>
-				<h1>Gerer mes reservations</h1>
-				<p class="subtitle">Consulte et ajuste tes reservations en cours.</p>
-			</div>
-		</section>
+  <div class="espace-page">
+    <section class="espace-hero">
+      <div>
+        <p class="eyebrow">Mon espace</p>
+        <h1>Gerer mes reservations</h1>
+        <p class="subtitle">Consulte et ajuste tes reservations en cours.</p>
+      </div>
+    </section>
 
-		<section class="section-card">
-			<div class="section-header">
-				<h2>Mes reservations</h2>
-				<button class="ghost-button" type="button" @click="fetchAllData">Rafraichir</button>
-			</div>
+    <section class="section-card">
+      <div class="section-header">
+        <h2>Mes reservations</h2>
+        <button class="ghost-button" type="button" @click="fetchAllData">Rafraichir</button>
+      </div>
 
-			<div v-if="bookingsLoading" class="status-box">Chargement des reservations...</div>
-			<div v-else-if="bookingsError" class="status-box error">{{ bookingsError }}</div>
-			<div v-else-if="userBookings.length === 0" class="status-box">Aucune reservation pour le moment.</div>
-			<div v-else class="bookings-grid">
-				<article
-					v-for="booking in userBookings"
-					:key="booking.id"
-					class="booking-card"
-				>
-					<div>
-						<h3>{{ booking.room?.title || 'Logement' }}</h3>
-						<p class="booking-dates">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</p>
-					</div>
-					<div class="booking-actions">
-						<button class="primary-button" type="button" @click="openBookingEditor(booking)">
-							Modifier dates
-						</button>
-						<button class="ghost-button" type="button" @click="deleteBooking(booking)">
-							Supprimer
-						</button>
-					</div>
-				</article>
-			</div>
+      <div v-if="bookingsLoading" class="status-box">Chargement des reservations...</div>
+      <div v-else-if="bookingsError" class="status-box error">{{ bookingsError }}</div>
+      <div v-else-if="userBookings.length === 0" class="status-box">Aucune reservation pour le moment.</div>
+      <div v-else class="bookings-grid">
+        <article v-for="booking in userBookings" :key="booking.id" class="booking-card">
+          <div>
+            <h3>{{ booking.room?.title || 'Logement' }}</h3>
+            <p class="booking-dates">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</p>
+          </div>
+          <div class="booking-actions">
+            <button class="primary-button" type="button" @click="openBookingEditor(booking)">
+              Modifier dates
+            </button>
+            <button class="ghost-button" type="button" @click="deleteBooking(booking)">
+              Supprimer
+            </button>
+          </div>
+        </article>
+      </div>
 
-			<div v-if="selectedBooking" class="booking-editor">
-				<div class="editor-header">
-					<div>
-						<h3>Modifier la reservation</h3>
-						<p class="editor-subtitle">{{ selectedBooking.room?.title || 'Logement' }}</p>
-					</div>
-					<button class="ghost-button" type="button" @click="closeBookingEditor">Fermer</button>
-				</div>
+      <div v-if="selectedBooking" class="booking-editor">
+        <div class="editor-header">
+          <div>
+            <h3>Modifier la reservation</h3>
+            <p class="editor-subtitle">{{ selectedBooking.room?.title || 'Logement' }}</p>
+          </div>
+          <button class="ghost-button" type="button" @click="closeBookingEditor">Fermer</button>
+        </div>
 
-				<div class="calendar-card">
-					<div class="calendar-header">
-						<button class="nav-button" type="button" @click="goPrevMonth">←</button>
-						<div class="month-title">{{ monthLabel }}</div>
-						<button class="nav-button" type="button" @click="goNextMonth">→</button>
-					</div>
+        <div class="calendar-card">
+          <div class="calendar-header">
+            <button class="nav-button" type="button" @click="goPrevMonth">←</button>
+            <div class="month-title">{{ monthLabel }}</div>
+            <button class="nav-button" type="button" @click="goNextMonth">→</button>
+          </div>
 
-					<div class="weekday-row">
-						<span v-for="day in weekDays" :key="day" class="weekday">{{ day }}</span>
-					</div>
+          <div class="weekday-row">
+            <span v-for="day in weekDays" :key="day" class="weekday">{{ day }}</span>
+          </div>
 
-					<div class="calendar-grid">
-						<button
-							v-for="cell in monthCells"
-							:key="cell.key"
-							class="day-cell"
-							:class="dayClasses(cell)"
-							type="button"
-							:disabled="cell.isEmpty || cell.status !== 'available'"
-							@click="handleDayClick(cell)"
-						>
-							<span v-if="!cell.isEmpty">{{ cell.label }}</span>
-						</button>
-					</div>
-				</div>
+          <div class="calendar-grid">
+            <button
+              v-for="cell in monthCells"
+              :key="cell.key"
+              class="day-cell"
+              :class="dayClasses(cell)"
+              type="button"
+              :disabled="cell.isEmpty || cell.status !== 'available'"
+              @click="handleDayClick(cell)"
+            >
+              <span v-if="!cell.isEmpty">{{ cell.label }}</span>
+            </button>
+          </div>
+        </div>
 
-				<div class="editor-actions">
-					<div>
-						<p class="summary-line">Arrivee: <strong>{{ formattedStart || '-' }}</strong></p>
-						<p class="summary-line">Depart: <strong>{{ formattedEnd || '-' }}</strong></p>
-						<p class="summary-helper">Selectionne une nouvelle plage disponible.</p>
-					</div>
-					<button class="primary-button" type="button" @click="updateBookingDates">
-						Mettre a jour
-					</button>
-				</div>
-				<p v-if="bookingStatus" class="status-message">{{ bookingStatus }}</p>
-			</div>
-		</section>
+        <div class="editor-actions">
+          <div>
+            <p class="summary-line">Arrivee: <strong>{{ formattedStart || '-' }}</strong></p>
+            <p class="summary-line">Depart: <strong>{{ formattedEnd || '-' }}</strong></p>
+            <p class="summary-helper">Selectionne une nouvelle plage disponible.</p>
+          </div>
+          <button class="primary-button" type="button" @click="updateBookingDates">
+            Mettre a jour
+          </button>
+        </div>
+        <p v-if="bookingStatus" class="status-message">{{ bookingStatus }}</p>
+      </div>
+    </section>
 
-		<section class="section-card">
-			<div class="section-header">
-				<h2>Gerer mes logements</h2>
-				<div class="section-actions">
-					<p class="subtitle">Ajoute des disponibilites et consulte les reservations.</p>
-					<button class="primary-button" type="button" @click="goToAddRoom">
-						Ajouter un nouveau logement
-					</button>
-				</div>
-			</div>
+    <section class="section-card">
+      <div class="section-header">
+        <h2>Gerer mes logements</h2>
+        <div class="section-actions">
+          <p class="subtitle">Ajoute des disponibilites et consulte les reservations.</p>
+          <button class="primary-button" type="button" @click="goToAddRoom">
+            Ajouter un nouveau logement
+          </button>
+        </div>
+      </div>
 
-			<div v-if="roomsLoading" class="status-box">Chargement des logements...</div>
-			<div v-else-if="roomsError" class="status-box error">{{ roomsError }}</div>
-			<div v-else-if="ownerRooms.length === 0" class="status-box">Aucun logement publie.</div>
-			<div v-else class="rooms-grid">
-				<article v-for="room in ownerRooms" :key="room.id" class="room-card">
-					<div class="room-head">
-						<h3>{{ room.title }}</h3>
-						<p class="room-meta">{{ room.city }}</p>
-					</div>
-					<div class="room-actions">
-						<button class="ghost-button" type="button" @click="deleteRoom(room)">
-							Supprimer le logement
-						</button>
-					</div>
+      <div v-if="roomsLoading" class="status-box">Chargement des logements...</div>
+      <div v-else-if="roomsError" class="status-box error">{{ roomsError }}</div>
+      <div v-else-if="ownerRooms.length === 0" class="status-box">Aucun logement publie.</div>
+      <div v-else class="rooms-grid">
+        <article v-for="room in ownerRooms" :key="room.id" class="room-card">
 
-					<form class="availability-form" @submit.prevent="createAvailability(room.id)">
-						<label>
-							Debut
-							<input v-model="availabilityForms[room.id].startDate" type="date" required />
-						</label>
-						<label>
-							Fin
-							<input v-model="availabilityForms[room.id].endDate" type="date" required />
-						</label>
-						<label class="checkbox">
-							<input v-model="availabilityForms[room.id].isAvailable" type="checkbox" />
-							Disponible
-						</label>
-						<button class="primary-button" type="submit">Ajouter</button>
-					</form>
-					<p v-if="availabilityForms[room.id].status" class="status-message">
-						{{ availabilityForms[room.id].status }}
-					</p>
+          <div class="room-head">
+            <h3>{{ room.title }}</h3>
+            <p class="room-meta">{{ room.city }}</p>
+          </div>
 
-					<div class="room-bookings">
-						<h4>Reservations de ce logement</h4>
-						<div v-if="roomBookings(room.id).length === 0" class="muted">Aucune reservation.</div>
-						<ul v-else>
-							<li v-for="booking in roomBookings(room.id)" :key="booking.id">
-								{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}
-							</li>
-						</ul>
-					</div>
+          <div class="room-actions">
+            <button class="ghost-button" type="button" @click="deleteRoom(room)">
+              Supprimer le logement
+            </button>
+          </div>
 
-					<div class="room-availabilities">
-						<h4>Disponibilites</h4>
-						<div v-if="roomAvailabilities(room.id).length === 0" class="muted">Aucune disponibilite.</div>
-						<ul v-else>
-							<li v-for="availability in roomAvailabilities(room.id)" :key="availability.id">
-								{{ formatDate(availability.startDate) }} → {{ formatDate(availability.endDate) }}
-								<span class="pill" :class="availability.isAvailable ? 'pill-available' : 'pill-blocked'">
-									{{ availability.isAvailable ? 'Disponible' : 'Indisponible' }}
-								</span>
-							</li>
-						</ul>
-					</div>
-				</article>
-			</div>
-		</section>
-	</div>
+          <form class="availability-form" @submit.prevent="createAvailability(room.id)">
+            <label>
+              Debut
+              <input v-model="availabilityForms[room.id].startDate" type="date" required />
+            </label>
+            <label>
+              Fin
+              <input v-model="availabilityForms[room.id].endDate" type="date" required />
+            </label>
+            <label class="checkbox">
+              <input v-model="availabilityForms[room.id].isAvailable" type="checkbox" />
+              Disponible
+            </label>
+            <button class="primary-button" type="submit">Ajouter une disponibilité</button>
+          </form>
+          <p v-if="availabilityForms[room.id].status" class="status-message">
+            {{ availabilityForms[room.id].status }}
+          </p>
+
+          <div class="room-bookings">
+            <h4>Reservations de ce logement</h4>
+            <div v-if="roomBookings(room.id).length === 0" class="muted">Aucune reservation.</div>
+            <ul v-else>
+              <li v-for="booking in roomBookings(room.id)" :key="booking.id">
+                {{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}
+              </li>
+            </ul>
+          </div>
+
+          <div class="room-cal-wrapper">
+
+            <div class="room-calendar">
+              <h4>Calendrier</h4>
+              <div class="room-cal-header">
+                <button class="nav-button" type="button" @click="prevRoomMonth(room.id)">←</button>
+                <span class="month-title">{{ roomMonthLabel(room.id) }}</span>
+                <button class="nav-button" type="button" @click="nextRoomMonth(room.id)">→</button>
+              </div>
+              <div class="weekday-row">
+                <span v-for="d in weekDays" :key="d" class="weekday">{{ d }}</span>
+              </div>
+              <div class="calendar-grid">
+                <div
+                  v-for="cell in roomMonthCells(room.id)"
+                  :key="cell.key"
+                  class="day-cell-ro"
+                  :class="roomDayClass(cell)"
+                  :title="cell.status === 'available' ? 'Modifier ou supprimer la disponibilité' : ''"
+                  @click="!cell.isEmpty ? selectRoomAvailDay(room.id, cell.date) : null"
+                  :style="!cell.isEmpty ? 'cursor: pointer' : ''"
+                >
+                  <span v-if="!cell.isEmpty">{{ cell.label }}</span>
+                </div>
+              </div>
+              <div class="cal-legend">
+                <span class="legend-item"><span class="legend-dot legend-available"></span>Disponible</span>
+                <span class="legend-item"><span class="legend-dot legend-booked"></span>Réservé</span>
+                <span class="legend-item"><span class="legend-dot legend-none"></span>Non renseigné</span>
+              </div>
+            </div>
+
+            <div class="room-availabilities" v-if="selectedRoomAvailDay[room.id]">
+              <h4>Disponibilités — {{ formatDate(selectedRoomAvailDay[room.id]) }}</h4>
+              <div v-if="filteredAvailabilities(room.id).length === 0" class="muted">Aucune disponibilité ce mois-ci.</div>
+              <ul v-else>
+                <li v-for="availability in filteredAvailabilities(room.id)" :key="availability.id" class="availability-item">
+                  <div class="availability-info">
+                    {{ formatDate(availability.startDate) }} → {{ formatDate(availability.endDate) }}
+                    <span class="pill" :class="availability.isAvailable ? 'pill-available' : 'pill-blocked'">
+                      {{ availability.isAvailable ? 'Disponible' : 'Indisponible' }}
+                    </span>
+                  </div>
+
+                  <div v-if="editingAvailability?.id === availability.id" class="availability-editor">
+                    <label>
+                      Début
+                      <input v-model="editingAvailability.startDate" type="date" required />
+                    </label>
+                    <label>
+                      Fin
+                      <input v-model="editingAvailability.endDate" type="date" required />
+                    </label>
+                    <div class="availability-editor-actions">
+                      <button class="primary-button small" type="button" @click="saveAvailability(room.id)">Enregistrer</button>
+                      <button class="ghost-button small" type="button" @click="cancelEditAvailability">Annuler</button>
+                    </div>
+                    <p v-if="editingAvailability.error" class="status-message error">{{ editingAvailability.error }}</p>
+                  </div>
+
+                  <div class="availability-actions">
+                    <button v-if="availability.isAvailable" class="ghost-button small" type="button" @click="startEditAvailability(availability)">Modifier</button>
+                    <button v-if="availability.isAvailable" class="ghost-button small danger" type="button" @click="removeAvailability(availability, room.id)">Supprimer</button>
+                  </div>
+                  <p v-if="availabilityDeleteErrors[availability.id]" class="status-message error">
+                    {{ availabilityDeleteErrors[availability.id] }}
+                  </p>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+
+        </article>
+      </div>
+    </section>
+  </div>
 </template>
 
 <script setup>
@@ -187,6 +246,10 @@ const bookingAvailabilities = ref([])
 
 const availabilityForms = ref({})
 
+const roomCurrentMonths = ref({})
+const selectedRoomAvailDay = ref({})
+
+
 const weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
 const userBookings = computed(() => {
@@ -208,6 +271,9 @@ const monthLabel = computed(() => {
 })
 
 const monthCells = computed(() => buildMonthCells(currentMonth.value))
+
+const editingAvailability = ref(null)
+const availabilityDeleteErrors = ref({})
 
 function formatDate(date) {
 	if (!date) return ''
@@ -266,31 +332,6 @@ function isDateInRange(date, availability) {
 	return date >= start && date < end
 }
 
-function buildMonthCells(date) {
-	const start = startOfMonth(date)
-	const end = endOfMonth(date)
-	const firstWeekday = (start.getDay() + 6) % 7
-	const daysInMonth = end.getDate()
-	const cells = []
-
-	for (let i = 0; i < firstWeekday; i += 1) {
-		cells.push({ key: `empty-${i}`, isEmpty: true })
-	}
-
-	for (let day = 1; day <= daysInMonth; day += 1) {
-		const cellDate = new Date(date.getFullYear(), date.getMonth(), day)
-		const status = availabilityStatus(cellDate)
-		cells.push({
-			key: cellDate.toISOString(),
-			label: day,
-			date: cellDate,
-			status,
-			isEmpty: false,
-		})
-	}
-
-	return cells
-}
 
 function isSameDay(a, b) {
 	return a && b && a.toDateString() === b.toDateString()
@@ -343,6 +384,20 @@ function isRangeAvailable(start, end) {
 		cursor.setDate(cursor.getDate() + 1)
 	}
 	return true
+}
+
+function startEditAvailability(availability) {
+  editingAvailability.value = {
+    id: availability.id,
+    roomId: availability.roomId,
+    startDate: availability.startDate.slice(0, 10),
+    endDate: availability.endDate.slice(0, 10),
+    error: '',
+  }
+}
+
+function cancelEditAvailability() {
+  editingAvailability.value = null
 }
 
 async function fetchAllData() {
@@ -401,6 +456,117 @@ function roomBookings(roomId) {
 
 function roomAvailabilities(roomId) {
 	return availabilities.value.filter((availability) => Number(availability.roomId) === Number(roomId))
+}
+
+function getRoomMonth(roomId) {
+  if (!roomCurrentMonths.value[roomId]) {
+    roomCurrentMonths.value[roomId] = new Date()
+  }
+  return roomCurrentMonths.value[roomId]
+}
+
+function prevRoomMonth(roomId) {
+  const d = getRoomMonth(roomId)
+  roomCurrentMonths.value[roomId] = new Date(d.getFullYear(), d.getMonth() - 1, 1)
+}
+
+function nextRoomMonth(roomId) {
+  const d = getRoomMonth(roomId)
+  roomCurrentMonths.value[roomId] = new Date(d.getFullYear(), d.getMonth() + 1, 1)
+}
+
+function roomMonthLabel(roomId) {
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(getRoomMonth(roomId))
+}
+
+function roomMonthCells(roomId) {
+  return buildMonthCells(getRoomMonth(roomId), roomId)
+}
+
+function roomDayStatus(date, roomId) {
+  const roomAvails = availabilities.value.filter((a) => Number(a.roomId) === Number(roomId))
+  const roomBkgs = bookings.value.filter((b) => Number(b.roomId) === Number(roomId))
+
+  const isBooked = roomBkgs.some((b) => {
+    const s = new Date(b.startDate)
+    const e = new Date(b.endDate)
+    return date >= s && date < e
+  })
+  if (isBooked) return 'booked'
+
+  const blocked = roomAvails.some((a) => {
+    if (a.isAvailable !== false) return false
+    return date >= new Date(a.startDate) && date < new Date(a.endDate)
+  })
+  if (blocked) return 'blocked'
+
+  const available = roomAvails.some((a) => {
+    if (a.isAvailable !== true) return false
+    return date >= new Date(a.startDate) && date < new Date(a.endDate)
+  })
+  return available ? 'available' : 'none'
+}
+
+// On surcharge buildMonthCells pour accepter un roomId optionnel
+function buildMonthCells(date, roomId = null) {
+  const start = startOfMonth(date)
+  const end = endOfMonth(date)
+  const firstWeekday = (start.getDay() + 6) % 7
+  const daysInMonth = end.getDate()
+  const cells = []
+
+  for (let i = 0; i < firstWeekday; i++) {
+    cells.push({ key: `empty-${i}`, isEmpty: true })
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const cellDate = new Date(date.getFullYear(), date.getMonth(), day)
+    const status = roomId !== null
+      ? roomDayStatus(cellDate, roomId)
+      : availabilityStatus(cellDate)
+    cells.push({
+      key: cellDate.toISOString(),
+      label: day,
+      date: cellDate,
+      status,
+      isEmpty: false,
+    })
+  }
+
+  return cells
+}
+
+function roomDayClass(cell) {
+  if (cell.isEmpty) return 'is-empty'
+  return `is-ro-${cell.status}`
+}
+
+function selectRoomAvailDay(roomId, date) {
+  const current = selectedRoomAvailDay.value[roomId]
+  if (current && current.toDateString() === date.toDateString()) {
+    selectedRoomAvailDay.value[roomId] = null
+  } else {
+    selectedRoomAvailDay.value[roomId] = date
+  }
+}
+
+function filteredAvailabilities(roomId) {
+  const clickedDate = selectedRoomAvailDay.value[roomId]
+  if (!clickedDate) return []
+
+  const year = clickedDate.getFullYear()
+  const month = clickedDate.getMonth()
+  const monthStart = new Date(year, month, 1)
+  const monthEnd = new Date(year, month + 1, 0)
+
+  return availabilities.value
+    .filter((a) => {
+      if (Number(a.roomId) !== Number(roomId)) return false
+      const start = new Date(a.startDate)
+      const end = new Date(a.endDate)
+      return start <= monthEnd && end >= monthStart
+    })
+    .sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
 }
 
 async function openBookingEditor(booking) {
@@ -491,6 +657,36 @@ async function deleteRoom(room) {
 	} catch (error) {
 		roomsError.value = 'Impossible de supprimer le logement.'
 	}
+}
+
+async function saveAvailability(roomId) {
+  const form = editingAvailability.value
+  if (!form.startDate || !form.endDate) {
+    form.error = 'Les deux dates sont requises.'
+    return
+  }
+
+  try {
+    await client.put(`/availabilities/${form.id}`, {
+      startDate: new Date(form.startDate).toISOString(),
+      endDate: new Date(form.endDate).toISOString(),
+    })
+    editingAvailability.value = null
+    await fetchAllData()
+  } catch (error) {
+    form.error = error.response?.data?.error || 'Impossible de modifier la disponibilité.'
+  }
+}
+
+async function removeAvailability(availability, roomId) {
+  availabilityDeleteErrors.value[availability.id] = ''
+  try {
+    await client.delete(`/availabilities/${availability.id}`)
+    await fetchAllData()
+  } catch (error) {
+    availabilityDeleteErrors.value[availability.id] =
+      error.response?.data?.error || 'Impossible de supprimer la disponibilité.'
+  }
 }
 
 onMounted(fetchAllData)
@@ -841,4 +1037,173 @@ h4 {
 		padding: 1.2rem;
 	}
 }
+
+.availability-item {
+  list-style: none;
+  margin-bottom: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.availability-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.availability-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.availability-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+  align-items: end;
+  background: #f3f0ff;
+  border-radius: 12px;
+  padding: 0.8rem;
+}
+
+.availability-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.availability-editor input[type='date'] {
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+}
+
+.availability-editor-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ghost-button.small,
+.primary-button.small {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.ghost-button.danger {
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.ghost-button.danger:hover {
+  background: #fef2f2;
+}
+
+.status-message.error {
+  color: #b91c1c;
+}
+
+.room-calendar {
+  margin-top: 0.8rem;
+  border-top: 1px solid #ede9fe;
+  padding-top: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.room-cal-wrapper {
+  display: flex;
+  gap: 1.2rem;
+  align-items: flex-start;
+  margin-top: 0.8rem;
+  border-top: 1px solid #ede9fe;
+  padding-top: 0.8rem;
+}
+
+.room-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.day-cell-ro {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.is-ro-available {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.is-ro-available:hover {
+  background: #6ee7b7;
+  color: #064e3b;
+}
+
+.is-ro-booked {
+  background: repeating-linear-gradient(
+    45deg,
+    #c4b5fd,
+    #c4b5fd 3px,
+    #ede9fe 3px,
+    #ede9fe 9px
+  );
+  color: #4c1d95;
+}
+
+.is-ro-blocked,
+.is-ro-none {
+  background: #f3f4f6;
+  color: #9ca3af;
+}
+
+.is-empty {
+  background: transparent;
+}
+
+.cal-legend {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.legend-available { background: #d1fae5; }
+.legend-booked {
+  background: repeating-linear-gradient(
+    45deg,
+    #c4b5fd,
+    #c4b5fd 3px,
+    #ede9fe 3px,
+    #ede9fe 9px
+  );
+}
+.legend-none { background: #f3f4f6; }
+
 </style>

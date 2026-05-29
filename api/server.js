@@ -53,7 +53,7 @@ const reviewRoutes = require('./src/routes/review.routes');
 app.use('/reviews', reviewRoutes);
 
 const availabilityRoutes = require('./src/routes/availability.routes');
-app.use('/availabilities', availabilityRoutes)
+app.use('/availabilities', availabilityRoutes);
 
 const authRoutes = require('./src/routes/auth.routes');
 app.use('/auth', authRoutes);
