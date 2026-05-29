@@ -169,7 +169,6 @@ async function seedUsers() {
 
   // Clients
   for (let i = 0; i < NB_CLIENTS; i++) {
-    const hasPhone = faker.datatype.boolean();            // ~50% ont un téléphone
     const hasAvatar = faker.datatype.boolean();           // ~50% ont un avatar
     const hasGender = faker.datatype.boolean(0.8);        // ~80% ont renseigné le genre
 
@@ -181,7 +180,7 @@ async function seedUsers() {
         faker.person.lastName(),
         faker.internet.email(),
         hashedPassword,
-        hasPhone ? faker.phone.number({ style: "international" }) : null,
+        faker.phone.number({ style: "international" }),
         hasAvatar ? faker.image.avatar() : null,
         faker.date.birthdate({ min: 18, max: 70, mode: "age" }),  // birth_date toujours rempli
         hasGender ? randomItem(GENDERS) : null,
