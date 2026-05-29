@@ -46,6 +46,24 @@
               <strong>{{ formatPrice(filters.maxPrice) }}</strong>
             </div>
           </label>
+
+          <button 
+            type="button" 
+            class="secondary-button"
+            :class="{ active: sortByRateEnabled }"
+            @click="toggleSortByRate"
+          >
+            Trier par note
+          </button>
+
+          <button 
+                type="button" 
+                class="secondary-button"
+                :class="{ active: sortByPriceEnabled }"
+                @click="toggleSortByPrice"
+              >
+                Trier par prix
+          </button>
         </div>
 
         <div class="hero-actions">
@@ -59,8 +77,32 @@
       <div v-if="loading" class="status-box">Chargement des logements...</div>
       <div v-else-if="errorMessage" class="status-box error">{{ errorMessage }}</div>
       <div v-else-if="rooms.length === 0" class="status-box">Aucun logement trouvé pour cette recherche.</div>
-      <div v-else class="rooms-grid">
-        <RoomCard v-for="room in rooms" :key="room.id" :room="room" />
+      <div v-else>
+        <div class="rooms-grid">
+          <RoomCard v-for="room in getPaginatedRooms()" :key="room.id" :room="room" />
+        </div>
+        
+        <div v-if="getTotalPages() > 1" class="pagination">
+          <button 
+            class="pagination-btn" 
+            @click="goToPage(currentPage - 1)"
+            :disabled="currentPage === 1"
+          >
+            Précédent
+          </button>
+          
+          <div class="pagination-info">
+            Page {{ currentPage }} sur {{ getTotalPages() }}
+          </div>
+          
+          <button 
+            class="pagination-btn" 
+            @click="goToPage(currentPage + 1)"
+            :disabled="currentPage === getTotalPages()"
+          >
+            Suivant
+          </button>
+        </div>
       </div>
     </section>
 
@@ -92,6 +134,10 @@ const router = useRouter()
 const rooms = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
+const currentPage = ref(1)
+const itemsPerPage = 9
+const sortByRateEnabled = ref(false)
+const sortByPriceEnabled = ref(false)
 
 const searchCriteria = ref({
   destination: '',
@@ -105,6 +151,44 @@ const filters = ref({
   maxPrice: 500,
   minRooms: 1,
 })
+
+function getPaginatedRooms() {
+  let displayRooms = [...rooms.value]
+  
+  if (sortByPriceEnabled.value) {
+    displayRooms.sort((a, b) => Number(a.price || 0) - Number(b.price || 0))
+  } else if (sortByRateEnabled.value) {
+    displayRooms.sort((a, b) => Number(b.averageRate || 0) - Number(a.averageRate || 0))
+  }
+  
+  const startIndex = (currentPage.value - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  return displayRooms.slice(startIndex, endIndex)
+}
+
+function getTotalPages() {
+  return Math.ceil(rooms.value.length / itemsPerPage)
+}
+
+function toggleSortByRate() {
+  sortByRateEnabled.value = !sortByRateEnabled.value
+  sortByPriceEnabled.value = false
+  currentPage.value = 1
+}
+
+function toggleSortByPrice() {
+  sortByPriceEnabled.value = !sortByPriceEnabled.value
+  sortByRateEnabled.value = false
+  currentPage.value = 1
+}
+
+function goToPage(page) {
+  const totalPages = getTotalPages()
+  if (page >= 1 && page <= totalPages) {
+    currentPage.value = page
+    window.scrollTo(0, 0)
+  }
+}
 
 function formatPrice(value) {
   return new Intl.NumberFormat('fr-FR', {
@@ -151,6 +235,7 @@ function sanitizeQuery(baseQuery) {
 }
 
 function applyFilters() {
+  currentPage.value = 1
   const nextQuery = sanitizeQuery({
     ...route.query,
     destination: searchCriteria.value.destination || undefined,
@@ -166,6 +251,7 @@ function applyFilters() {
 }
 
 function resetFilters() {
+  currentPage.value = 1
   searchCriteria.value = {
     destination: '',
     arrival: '',
@@ -222,6 +308,7 @@ function isRoomAvailableForDates(roomId, availabilities, startDate, endDate) {
 async function fetchRooms() {
   loading.value = true
   errorMessage.value = ''
+  currentPage.value = 1
 
   try {
     const destination = String(searchCriteria.value.destination || '').trim()
@@ -266,9 +353,10 @@ async function fetchRooms() {
     rooms.value = filteredRooms.map((room) => ({
       ...room,
       picture: buildPicture(room),
-      city: normalizeCityFromAddress(room.address),
+      city: room.city,
       country: normalizeCountry(room.address),
       reviewCount: reviewCounts[room.id] || 0,
+      averageRate: room.rate || 0,
     }))
   } catch (error) {
     errorMessage.value = 'Impossible de charger les logements pour le moment.'
@@ -446,6 +534,11 @@ function goHome() {
   color: #111827;
 }
 
+.secondary-button.active {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
 .primary-button:hover,
 .secondary-button:hover {
   transform: translateY(-1px);
@@ -472,6 +565,43 @@ function goHome() {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.2rem;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  padding: 1.5rem 0;
+}
+
+.pagination-btn {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+  border-radius: 8px;
+  padding: 0.75rem 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #7c3aed;
+  color: #ffffff;
+  border-color: #7c3aed;
+  transform: translateY(-1px);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  font-weight: 600;
+  color: #4b5563;
 }
 
 @media (max-width: 1100px) {
