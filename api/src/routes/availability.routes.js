@@ -145,7 +145,7 @@ router.post('/', authMiddleware, createAvailability);
  *       401:
  *         description: Unauthorized
  */
-router.put('/:id', authMiddleware, idParamValidator, updateAvailabilityValidators, validate, updateAvailability);
+router.put('/:id', authMiddleware, ...idParamValidator, ...updateAvailabilityValidators, validate, updateAvailability);
 
 
 // DELETE /availabilities/:id - Delete an availability
@@ -173,6 +173,6 @@ router.put('/:id', authMiddleware, idParamValidator, updateAvailabilityValidator
  *       401:
  *         description: Unauthorized
  */
-router.delete('/:id', authMiddleware, idParamValidator, validate, deleteAvailability);
+router.delete('/:id', authMiddleware, ...idParamValidator, validate, deleteAvailability);
 
 module.exports = router;
