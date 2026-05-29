@@ -88,7 +88,6 @@
     <section class="benefits-section">
       <div class="section-header">
         <p class="section-kicker">Pourquoi choisir ETNA Air ?</p>
-        <h2>Pourquoi choisir ETNA Air ?</h2>
       </div>
 
       <div class="benefits-grid">
@@ -140,6 +139,16 @@
       </div>
     </section>
 
+    <section v-if="rooms.length >= 3" class="listings-section">
+      <div class="section-header">
+        <p class="section-kicker">Recommandés pour vous</p>
+      </div>
+
+      <div class="listing-grid">
+        <RoomCard v-for="room in recommendedRooms" :key="room.id" :room="room" />
+      </div>
+    </section>
+
     <section class="host-section">
       <div class="host-card">
         <div>
@@ -156,10 +165,56 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import client from '../api/client'
+import RoomCard from '../components/RoomCard.vue'
 
 const router = useRouter()
+
+const rooms = ref([])
+
+const recommendedRooms = computed(() => {
+  return [...rooms.value]
+    .sort((a, b) => {
+      // First, sort by average rate (descending)
+      const rateA = Number(a.averageRate || 0)
+      const rateB = Number(b.averageRate || 0)
+      if (rateB !== rateA) {
+        return rateB - rateA
+      }
+      // If rate is equal, sort by availableDays (descending)
+      return (b.availableDays || 0) - (a.availableDays || 0)
+    })
+    .slice(0, 3)
+})
+
+async function fetchRooms() {
+  try {
+    const response = await client.get('/rooms')
+    const reviewsResponse = await client.get('/reviews')
+    
+    const reviewCounts = reviewsResponse.data.reduce((acc, review) => {
+      acc[review.roomId] = (acc[review.roomId] || 0) + 1
+      return acc
+    }, {})
+    
+    rooms.value = response.data.map((room) => ({
+      ...room,
+      picture: `https://picsum.photos/seed/${room.id}/900/700`,
+      city: room.city,
+      country: 'France',
+      reviewCount: reviewCounts[room.id] || 0,
+      averageRate: room.rate || 0,
+    }))
+  } catch (error) {
+    console.error('Failed to fetch rooms:', error)
+  }
+}
+
+onMounted(() => {
+  fetchRooms()
+})
 
 const search = ref({
   destination: '',
