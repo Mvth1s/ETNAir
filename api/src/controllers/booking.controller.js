@@ -5,7 +5,7 @@ const getAllBookings = async (req, res) => {
   try {
     const bookings = await prisma.booking.findMany({
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         room: { select: { id: true, title: true, price: true } }
       }
     });
@@ -28,7 +28,7 @@ const getBookingById = async (req, res) => {
     const booking = await prisma.booking.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         room: { select: { id: true, title: true, price: true } }
       }
     });
@@ -66,7 +66,7 @@ const createBooking = async (req, res) => {
         userId
       },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         room: { select: { id: true, title: true, price: true } }
       }
     });

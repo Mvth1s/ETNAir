@@ -20,7 +20,7 @@ const registerValidators = [
 	body('firstName').trim().notEmpty().withMessage('Le prénom est obligatoire'),
 	body('lastName').trim().notEmpty().withMessage('Le nom est obligatoire'),
 	body('phone').trim().notEmpty().withMessage('Le numéro de téléphone est obligatoire'),
-	body('userType')
+	body('userType')	
 		.isIn(['admin', 'client'])
 		.withMessage("Le type d'utilisateur doit être admin ou client")
 ];
