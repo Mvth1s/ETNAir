@@ -135,7 +135,7 @@ const rooms = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
 const currentPage = ref(1)
-const itemsPerPage = 12
+const itemsPerPage = 9
 const sortByRateEnabled = ref(false)
 const sortByPriceEnabled = ref(false)
 
