@@ -173,19 +173,9 @@ const deleteAvailability = async (req, res) => {
       }
     });
 
+  // Cannot delete if a booking exists on this period
     if (bookings.length > 0) {
-      // Check if all bookings start at least 1 month after the availability startDate
-      const oneMonthMs = 30 * 24 * 60 * 60 * 1000;
-      const now = new Date();
-      for (const booking of bookings) {
-        const bookingStart = new Date(booking.startDate);
-        // booking doit commencer au moins 1 mois après la date de début de la disponibilité
-        if (bookingStart - now < oneMonthMs) {
-          return res.status(400).json({
-            error: 'Cannot delete: booking exists and starts in less than 1 month from availability start date'
-          });
-        }
-      }
+      return res.status(400).json({ error: 'Cannot delete: a booking exists on this availability period' });
     }
 
     // Delete the availability
