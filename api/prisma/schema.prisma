@@ -14,7 +14,7 @@ model User {
   email      String       @unique @db.VarChar
   password   String       @db.VarChar
   userType   user_role    @map("user_type")
-  phone      String      @db.VarChar
+  phone      String       @db.VarChar
   avatarUrl  String?      @map("avatar_url") @db.VarChar
   birthDate  DateTime?    @map("birth_date") @db.Date
   gender     user_gender?

@@ -4,12 +4,12 @@ const prisma = require('../config/prisma');
 
 // POST /auth/register - Register a new user
 const register = async (req, res) => {
-  const { name, email, password, userType } = req.body;
+  const { firstName, lastName, email, password, userType, phone } = req.body;
   console.log("REGISTER HIT");
   console.log("HEADERS:", req.headers);
   console.log("BODY:", req.body); 
 
-  if (!name || !email || !password || !userType) {
+  if (!firstName || !lastName || !email || !password || !userType || !phone) {
     return res.status(400).json({ error: 'All fields are required' });
   }
 
@@ -24,8 +24,8 @@ const register = async (req, res) => {
     
 
     const user = await prisma.user.create({
-      data: { name, email, password: hashedPassword, userType },
-      select: { id: true, name: true, email: true, userType: true }
+      data: { firstName, lastName, email, password: hashedPassword, userType, phone },
+      select: { id: true, firstName: true, lastName: true, email: true, userType: true, phone: true }
     });
 
     return res.status(201).json({ message: 'User created successfully', user });

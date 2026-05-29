@@ -26,6 +26,13 @@ const BASE_START_DATE = new Date("2026-06-01T00:00:00.000Z");
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const randomItem = (arr) => faker.helpers.arrayElement(arr);
 
+const GENDERS = ["male", "female", "other"];
+
+const COUNTRIES = [
+  "France", "Belgique", "Suisse", "Espagne",
+  "Italie", "Allemagne", "Portugal"
+];
+
 const ROOM_TITLE_TEMPLATES = [
   "Appartement {type} {amenity}",
   "Appartement {amenity} {type}",
@@ -143,19 +150,43 @@ async function seedUsers() {
   // Admins
   for (let i = 0; i < NB_ADMINS; i++) {
     const res = await pool.query(
-      `INSERT INTO users (name, email, password, user_type)
-       VALUES ($1, $2, $3, 'admin') RETURNING id`,
-      [faker.person.fullName(), faker.internet.email(), hashedPassword]
+      `INSERT INTO users (first_name, last_name, email, password, user_type, phone, avatar_url, birth_date, gender, country)
+       VALUES ($1, $2, $3, $4, 'admin', $5, $6, $7, $8, $9) RETURNING id`,
+      [
+        faker.person.firstName(),
+        faker.person.lastName(),
+        faker.internet.email(),
+        hashedPassword,
+        faker.phone.number({ style: "international" }),   // phone (nullable, on met quand même)
+        faker.image.avatar(),                              // avatar_url
+        faker.date.birthdate({ min: 25, max: 50, mode: "age" }), // birth_date
+        randomItem(GENDERS),                              // gender
+        "France",                                         // country — default France
+      ]
     );
     users.push({ id: res.rows[0].id, type: "admin" });
   }
 
   // Clients
   for (let i = 0; i < NB_CLIENTS; i++) {
+    const hasPhone = faker.datatype.boolean();            // ~50% ont un téléphone
+    const hasAvatar = faker.datatype.boolean();           // ~50% ont un avatar
+    const hasGender = faker.datatype.boolean(0.8);        // ~80% ont renseigné le genre
+
     const res = await pool.query(
-      `INSERT INTO users (name, email, password, user_type)
-       VALUES ($1, $2, $3, 'client') RETURNING id`,
-      [faker.person.fullName(), faker.internet.email(), hashedPassword]
+      `INSERT INTO users (first_name, last_name, email, password, user_type, phone, avatar_url, birth_date, gender, country)
+       VALUES ($1, $2, $3, $4, 'client', $5, $6, $7, $8, $9) RETURNING id`,
+      [
+        faker.person.firstName(),
+        faker.person.lastName(),
+        faker.internet.email(),
+        hashedPassword,
+        hasPhone ? faker.phone.number({ style: "international" }) : null,
+        hasAvatar ? faker.image.avatar() : null,
+        faker.date.birthdate({ min: 18, max: 70, mode: "age" }),  // birth_date toujours rempli
+        hasGender ? randomItem(GENDERS) : null,
+        randomItem(COUNTRIES),                            // country — varié pour les clients
+      ]
     );
     users.push({ id: res.rows[0].id, type: "client" });
   }
