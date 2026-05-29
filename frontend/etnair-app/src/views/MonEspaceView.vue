@@ -143,17 +143,44 @@
 					</div>
 
 					<div class="room-availabilities">
-						<h4>Disponibilites</h4>
-						<div v-if="roomAvailabilities(room.id).length === 0" class="muted">Aucune disponibilite.</div>
-						<ul v-else>
-							<li v-for="availability in roomAvailabilities(room.id)" :key="availability.id">
-								{{ formatDate(availability.startDate) }} → {{ formatDate(availability.endDate) }}
-								<span class="pill" :class="availability.isAvailable ? 'pill-available' : 'pill-blocked'">
-									{{ availability.isAvailable ? 'Disponible' : 'Indisponible' }}
-								</span>
-							</li>
-						</ul>
-					</div>
+  <h4>Disponibilités</h4>
+  <div v-if="roomAvailabilities(room.id).length === 0" class="muted">Aucune disponibilité.</div>
+  <ul v-else>
+    <li v-for="availability in roomAvailabilities(room.id)" :key="availability.id" class="availability-item">
+      <div class="availability-info">
+        {{ formatDate(availability.startDate) }} → {{ formatDate(availability.endDate) }}
+        <span class="pill" :class="availability.isAvailable ? 'pill-available' : 'pill-blocked'">
+          {{ availability.isAvailable ? 'Disponible' : 'Indisponible' }}
+        </span>
+      </div>
+
+      <!-- Éditeur inline -->
+      <div v-if="editingAvailability?.id === availability.id" class="availability-editor">
+        <label>
+          Début
+          <input v-model="editingAvailability.startDate" type="date" required />
+        </label>
+        <label>
+          Fin
+          <input v-model="editingAvailability.endDate" type="date" required />
+        </label>
+        <div class="availability-editor-actions">
+          <button class="primary-button small" type="button" @click="saveAvailability(room.id)">Enregistrer</button>
+          <button class="ghost-button small" type="button" @click="cancelEditAvailability">Annuler</button>
+        </div>
+        <p v-if="editingAvailability.error" class="status-message error">{{ editingAvailability.error }}</p>
+      </div>
+
+      <div class="availability-actions">
+        <button class="ghost-button small" type="button" @click="startEditAvailability(availability)">Modifier</button>
+        <button class="ghost-button small danger" type="button" @click="removeAvailability(availability, room.id)">Supprimer</button>
+      </div>
+      <p v-if="availabilityDeleteErrors[availability.id]" class="status-message error">
+        {{ availabilityDeleteErrors[availability.id] }}
+      </p>
+    </li>
+  </ul>
+</div>
 				</article>
 			</div>
 		</section>
@@ -208,6 +235,9 @@ const monthLabel = computed(() => {
 })
 
 const monthCells = computed(() => buildMonthCells(currentMonth.value))
+
+const editingAvailability = ref(null)
+const availabilityDeleteErrors = ref({})
 
 function formatDate(date) {
 	if (!date) return ''
@@ -343,6 +373,20 @@ function isRangeAvailable(start, end) {
 		cursor.setDate(cursor.getDate() + 1)
 	}
 	return true
+}
+
+function startEditAvailability(availability) {
+  editingAvailability.value = {
+    id: availability.id,
+    roomId: availability.roomId,
+    startDate: availability.startDate.slice(0, 10),
+    endDate: availability.endDate.slice(0, 10),
+    error: '',
+  }
+}
+
+function cancelEditAvailability() {
+  editingAvailability.value = null
 }
 
 async function fetchAllData() {
@@ -491,6 +535,36 @@ async function deleteRoom(room) {
 	} catch (error) {
 		roomsError.value = 'Impossible de supprimer le logement.'
 	}
+}
+
+async function saveAvailability(roomId) {
+  const form = editingAvailability.value
+  if (!form.startDate || !form.endDate) {
+    form.error = 'Les deux dates sont requises.'
+    return
+  }
+
+  try {
+    await client.put(`/availabilities/${form.id}`, {
+      startDate: new Date(form.startDate).toISOString(),
+      endDate: new Date(form.endDate).toISOString(),
+    })
+    editingAvailability.value = null
+    await fetchAllData()
+  } catch (error) {
+    form.error = error.response?.data?.error || 'Impossible de modifier la disponibilité.'
+  }
+}
+
+async function removeAvailability(availability, roomId) {
+  availabilityDeleteErrors.value[availability.id] = ''
+  try {
+    await client.delete(`/availabilities/${availability.id}`)
+    await fetchAllData()
+  } catch (error) {
+    availabilityDeleteErrors.value[availability.id] =
+      error.response?.data?.error || 'Impossible de supprimer la disponibilité.'
+  }
 }
 
 onMounted(fetchAllData)
@@ -840,5 +914,74 @@ h4 {
 	.section-card {
 		padding: 1.2rem;
 	}
+}
+
+.availability-item {
+  list-style: none;
+  margin-bottom: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.availability-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.availability-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.availability-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+  align-items: end;
+  background: #f3f0ff;
+  border-radius: 12px;
+  padding: 0.8rem;
+}
+
+.availability-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.availability-editor input[type='date'] {
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+}
+
+.availability-editor-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ghost-button.small,
+.primary-button.small {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.ghost-button.danger {
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.ghost-button.danger:hover {
+  background: #fef2f2;
+}
+
+.status-message.error {
+  color: #b91c1c;
 }
 </style>
