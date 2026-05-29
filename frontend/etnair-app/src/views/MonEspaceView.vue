@@ -280,6 +280,10 @@ function formatDate(date) {
 	return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(date))
 }
 
+function getApiErrorMessage(error, fallbackMessage) {
+  return error?.response?.data?.error || error?.response?.data?.message || error?.message || fallbackMessage
+}
+
 
 function startOfMonth(date) {
 	return new Date(date.getFullYear(), date.getMonth(), 1)
@@ -674,7 +678,7 @@ async function saveAvailability(roomId) {
     editingAvailability.value = null
     await fetchAllData()
   } catch (error) {
-    form.error = error.response?.data?.error || 'Impossible de modifier la disponibilité.'
+    form.error = getApiErrorMessage(error, 'Impossible de modifier la disponibilité.')
   }
 }
 
@@ -684,8 +688,10 @@ async function removeAvailability(availability, roomId) {
     await client.delete(`/availabilities/${availability.id}`)
     await fetchAllData()
   } catch (error) {
-    availabilityDeleteErrors.value[availability.id] =
-      error.response?.data?.error || 'Impossible de supprimer la disponibilité.'
+    availabilityDeleteErrors.value[availability.id] = getApiErrorMessage(
+      error,
+      'Impossible de supprimer la disponibilité.'
+    )
   }
 }
 
