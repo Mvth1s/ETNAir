@@ -104,8 +104,8 @@ spec:
           failureThreshold: 3
         readinessProbe:
           httpGet:
-            path: /
-            port: 8081
+            path: /healthz
+            port: 8080
           initialDelaySeconds: 5
           periodSeconds: 15
           failureThreshold: 3

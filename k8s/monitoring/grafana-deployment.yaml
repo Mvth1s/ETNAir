@@ -1,56 +1,89 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgresql-data-pvc
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: grafana
-  namespace: monitoring
+  name: postgresql
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: grafana
+      app: postgresql
   template:
     metadata:
       labels:
-        app: grafana
+        app: postgresql
     spec:
       containers:
-      - name: grafana
-        image: grafana/grafana:latest
+      - name: postgresql
+        image: docker.io/library/postgres:15
         ports:
-        - containerPort: 3000
+        - containerPort: 5432
         env:
-        - name: GF_SECURITY_ADMIN_PASSWORD
+        - name: POSTGRES_USER
           valueFrom:
             secretKeyRef:
-              name: grafana-credentials
-              key: GF_SECURITY_ADMIN_PASSWORD
+              name: pg-credentials
+              key: POSTGRES_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: pg-credentials
+              key: POSTGRES_PASSWORD
+        - name: POSTGRES_DB
+          valueFrom:
+            secretKeyRef:
+              name: pg-credentials
+              key: POSTGRES_DB
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+        livenessProbe:
+          exec:
+            command: ["pg_isready", "-q"]
+          initialDelaySeconds: 30
+          periodSeconds: 20
+          failureThreshold: 3
+          timeoutSeconds: 5
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-q"]
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          failureThreshold: 3
+          timeoutSeconds: 3
         volumeMounts:
-        - name: datasources
-          mountPath: /etc/grafana/provisioning/datasources
-        - name: dashboard-provider
-          mountPath: /etc/grafana/provisioning/dashboards
-        - name: dashboard-http
-          mountPath: /var/lib/grafana/dashboards
+        - name: postgresql-data
+          mountPath: /var/lib/postgresql/data
       volumes:
-      - name: datasources
-        configMap:
-          name: grafana-datasources
-      - name: dashboard-provider
-        configMap:
-          name: grafana-dashboard-provider
-      - name: dashboard-http
-        configMap:
-          name: grafana-dashboard-http
+      - name: postgresql-data
+        persistentVolumeClaim:
+          claimName: postgresql-data-pvc
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: grafana
-  namespace: monitoring
+  name: postgresql
 spec:
   selector:
-    app: grafana
+    app: postgresql
   ports:
-  - port: 3000
-    targetPort: 3000
-  type: NodePort
+  - port: 5432
+    targetPort: 5432
+  type: ClusterIP

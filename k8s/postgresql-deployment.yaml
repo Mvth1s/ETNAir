@@ -5,6 +5,7 @@ metadata:
 spec:
   accessModes:
   - ReadWriteOnce
+  storageClassName: local-path
   resources:
     requests:
       storage: 5Gi
@@ -15,6 +16,7 @@ metadata:
   name: postgresql
 spec:
   replicas: 1
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       app: postgresql
@@ -25,7 +27,7 @@ spec:
     spec:
       containers:
       - name: postgresql
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         ports:
         - containerPort: 5432
         env:

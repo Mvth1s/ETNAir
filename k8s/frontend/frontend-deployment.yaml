@@ -8,6 +8,7 @@ metadata:
     tier: web
 spec:
   replicas: 2
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       app: frontend
@@ -28,7 +29,7 @@ spec:
       containers:
       - name: frontend
         image: mvth1s/etnair-frontend:latest
-        imagePullPolicy: Always
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 80
           name: http

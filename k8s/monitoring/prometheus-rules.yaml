@@ -107,14 +107,14 @@ data:
       rules:
 
       - alert: PostgreSQLDown
-        expr: up{job="postgresql"} == 0
+        expr: kube_pod_status_ready{pod=~"postgresql.*", condition="true"} == 0
         for: 1m
         labels:
           severity: critical
           service: postgresql
         annotations:
           summary: "PostgreSQL indisponible"
-          description: "La base de données PostgreSQL ne répond plus."
+          description: "Le pod PostgreSQL n'est plus en état Ready depuis plus d'1 minute."
 
     # ── Règles Noeuds ─────────────────────────────────────────────────────────
     - name: node.rules

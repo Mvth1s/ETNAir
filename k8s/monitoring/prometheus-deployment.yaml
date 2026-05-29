@@ -44,18 +44,6 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: prometheus-data-pvc
-  namespace: monitoring
-spec:
-  accessModes:
-  - ReadWriteOnce
-  resources:
-    requests:
-      storage: 10Gi
----
-apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus-config
@@ -155,6 +143,7 @@ metadata:
   namespace: monitoring
 spec:
   replicas: 1
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       app: prometheus
@@ -166,7 +155,7 @@ spec:
       serviceAccountName: prometheus
       containers:
       - name: prometheus
-        image: prom/prometheus:v2.51.0
+        image: quay.io/prometheus/prometheus:v2.51.0
         args:
           - "--config.file=/etc/prometheus/prometheus.yml"
           - "--storage.tsdb.path=/prometheus"
@@ -180,7 +169,7 @@ spec:
             memory: "512Mi"
           limits:
             cpu: "500m"
-            memory: "1Gi"
+            memory: "2Gi"
         livenessProbe:
           httpGet:
             path: /-/healthy
@@ -210,8 +199,8 @@ spec:
         configMap:
           name: prometheus-rules-config
       - name: storage
-        persistentVolumeClaim:
-          claimName: prometheus-data-pvc
+        emptyDir:
+          sizeLimit: 5Gi
 ---
 apiVersion: v1
 kind: Service
