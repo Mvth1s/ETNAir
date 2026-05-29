@@ -40,6 +40,7 @@ const favoriteRooms = computed(() => {
       picture: `https://picsum.photos/seed/${room.id}/900/700`,
       country: room.city ? 'France' : 'France',
       reviewCount: 0,
+      averageRate: room.rate || 0,
     }))
 })
 

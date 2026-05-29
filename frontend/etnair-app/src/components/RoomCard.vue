@@ -21,7 +21,7 @@
     <div class="room-content">
       <div class="room-topline">
         <p class="room-price">{{ formattedPrice }}</p>
-        <span class="review-count">{{ room.reviewCount }} avis</span>
+        <span class="review-count">{{room.averageRate}} ⭐ ({{ room.reviewCount }} avis)</span>
       </div>
 
       <h3 class="room-title">{{ room.title }}</h3>
@@ -70,7 +70,7 @@ async function toggleFavorite() {
   try {
     await favoritesStore.toggleFavorite(props.room.id, props.room)
   } catch (error) {
-    // ignore for now (auth will be wired later)
+    console.error('Error toggling favorite:', error)
   }
 }
 </script>
