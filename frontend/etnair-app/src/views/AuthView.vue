@@ -115,16 +115,29 @@
         </div>
 
         <div v-if="!registerSuccess" class="form-container">
-          <div class="form-group">
-            <label class="label">Nom complet</label>
-            <input v-model="reg.name" type="text" placeholder="Jean Dupont" class="input" :class="{ error: regErrors.name }" />
-            <div v-if="regErrors.name" class="error-message">{{ regErrors.name }}</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="label">Prénom</label>
+              <input v-model="reg.firstName" type="text" placeholder="Jean" class="input" :class="{ error: regErrors.firstName }" />
+              <div v-if="regErrors.firstName" class="error-message">{{ regErrors.firstName }}</div>
+            </div>
+            <div class="form-group">
+              <label class="label">Nom</label>
+              <input v-model="reg.lastName" type="text" placeholder="Dupont" class="input" :class="{ error: regErrors.lastName }" />
+              <div v-if="regErrors.lastName" class="error-message">{{ regErrors.lastName }}</div>
+            </div>
           </div>
 
           <div class="form-group">
             <label class="label">Email</label>
             <input v-model="reg.email" type="email" placeholder="votre.email@exemple.com" class="input" :class="{ error: regErrors.email }" />
             <div v-if="regErrors.email" class="error-message">{{ regErrors.email }}</div>
+          </div>
+
+          <div class="form-group">
+            <label class="label">Téléphone</label>
+            <input v-model="reg.phone" type="tel" placeholder="+33 6 12 34 56 78" class="input" :class="{ error: regErrors.phone }" />
+            <div v-if="regErrors.phone" class="error-message">{{ regErrors.phone }}</div>
           </div>
 
           <div class="form-group">
@@ -179,8 +192,8 @@ const loginSuccess = ref(false)
 const sessionActive = ref(false)
 
 // Register form state
-const reg = ref({ name: '', email: '', password: '', userType: 'client' })
-const regErrors = ref({ name: '', email: '', password: '' })
+const reg = ref({ firstName: '', lastName: '', email: '', phone: '', password: '', userType: 'client' })
+const regErrors = ref({ firstName: '', lastName: '', email: '', phone: '', password: '' })
 const registerError = ref('')
 const registerSuccess = ref(false)
 
@@ -216,17 +229,13 @@ function validateLoginForm() {
 
 // Validate register form
 function validateRegisterForm() {
-  regErrors.value = { name: '', email: '', password: '' }
+  regErrors.value = { firstName: '', lastName: '', email: '', phone: '', password: '' }
 
-  if (!reg.value.name.trim()) {
-    regErrors.value.name = 'Ce champ est requis'
-  }
-  if (!reg.value.email.trim()) {
-    regErrors.value.email = 'Ce champ est requis'
-  }
-  if (!reg.value.password.trim()) {
-    regErrors.value.password = 'Ce champ est requis'
-  }
+  if (!reg.value.firstName.trim()) regErrors.value.firstName = 'Ce champ est requis'
+  if (!reg.value.lastName.trim())  regErrors.value.lastName  = 'Ce champ est requis'
+  if (!reg.value.email.trim())     regErrors.value.email     = 'Ce champ est requis'
+  if (!reg.value.phone.trim())     regErrors.value.phone     = 'Ce champ est requis'
+  if (!reg.value.password.trim())  regErrors.value.password  = 'Ce champ est requis'
 
   return Object.keys(regErrors.value).every(key => !regErrors.value[key])
 }
@@ -299,15 +308,19 @@ async function handleRegister() {
 
   try {
     console.log('Registering user:', {
-      name: reg.value.name,
+      firstname: reg.value.firstName,
+      lastname: reg.value.lastName,
       email: reg.value.email,
-      password: '***',
+      phone: reg.value.phone,
+      password: reg.value.password,
       userType: reg.value.userType
     })
     
     await auth.register(
-      reg.value.name,
+      reg.value.firstName,
+      reg.value.lastName,
       reg.value.email,
+      reg.value.phone,
       reg.value.password,
       reg.value.userType
     )
@@ -318,10 +331,11 @@ async function handleRegister() {
     setTimeout(() => {
       activeTab.value = 'login'
       log.value.email = reg.value.email
-      reg.value = { name: '', email: '', password: '', userType: 'client' }
+      reg.value = { firstName: '', lastName: '', email: '', phone: '', password: '', userType: 'client' }
       registerSuccess.value = false
     }, 1500)
   } catch (error) {
+    console.error('Register error full:', JSON.stringify(error.response?.data, null, 2))
     console.error('Register error:', error.response?.data || error.message)
     
     // Handle validation errors from API
@@ -352,6 +366,15 @@ function handleLogout() {
 <style scoped>
 * {
   box-sizing: border-box;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-row .form-group {
+  flex: 1;
 }
 
 .auth-container {
