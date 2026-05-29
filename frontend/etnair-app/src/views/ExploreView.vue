@@ -46,6 +46,24 @@
               <strong>{{ formatPrice(filters.maxPrice) }}</strong>
             </div>
           </label>
+
+          <button 
+            type="button" 
+            class="secondary-button"
+            :class="{ active: sortByRateEnabled }"
+            @click="toggleSortByRate"
+          >
+            Trier par note
+          </button>
+
+          <button 
+                type="button" 
+                class="secondary-button"
+                :class="{ active: sortByPriceEnabled }"
+                @click="toggleSortByPrice"
+              >
+                Trier par prix
+          </button>
         </div>
 
         <div class="hero-actions">
@@ -118,6 +136,8 @@ const loading = ref(false)
 const errorMessage = ref('')
 const currentPage = ref(1)
 const itemsPerPage = 12
+const sortByRateEnabled = ref(false)
+const sortByPriceEnabled = ref(false)
 
 const searchCriteria = ref({
   destination: '',
@@ -133,13 +153,33 @@ const filters = ref({
 })
 
 function getPaginatedRooms() {
+  let displayRooms = [...rooms.value]
+  
+  if (sortByPriceEnabled.value) {
+    displayRooms.sort((a, b) => Number(a.price || 0) - Number(b.price || 0))
+  } else if (sortByRateEnabled.value) {
+    displayRooms.sort((a, b) => Number(b.averageRate || 0) - Number(a.averageRate || 0))
+  }
+  
   const startIndex = (currentPage.value - 1) * itemsPerPage
   const endIndex = startIndex + itemsPerPage
-  return rooms.value.slice(startIndex, endIndex)
+  return displayRooms.slice(startIndex, endIndex)
 }
 
 function getTotalPages() {
   return Math.ceil(rooms.value.length / itemsPerPage)
+}
+
+function toggleSortByRate() {
+  sortByRateEnabled.value = !sortByRateEnabled.value
+  sortByPriceEnabled.value = false
+  currentPage.value = 1
+}
+
+function toggleSortByPrice() {
+  sortByPriceEnabled.value = !sortByPriceEnabled.value
+  sortByRateEnabled.value = false
+  currentPage.value = 1
 }
 
 function goToPage(page) {
@@ -492,6 +532,11 @@ function goHome() {
 .secondary-button {
   background: #f3f4f6;
   color: #111827;
+}
+
+.secondary-button.active {
+  background: #7c3aed;
+  color: #ffffff;
 }
 
 .primary-button:hover,
