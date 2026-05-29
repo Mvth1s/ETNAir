@@ -28,15 +28,15 @@ const loginValidators = [
 	body('password').isString().notEmpty().withMessage('Le mot de passe est obligatoire')
 ];
 
-// POST /auth/login - Login and get JWT token
+// POST /auth/register - Register a new user
 /**
  * @openapi
- * /auth/login:
+ * /auth/register:
  *   post:
  *     tags: [Auth]
- *     operationId: login
- *     x-handler: src/controllers/auth.controller.js#login
- *     summary: Login and get JWT token
+ *     operationId: register
+ *     x-handler: src/controllers/auth.controller.js#register
+ *     summary: Register a new user
  *     requestBody:
  *       required: true
  *       content:
@@ -44,23 +44,28 @@ const loginValidators = [
  *           example:
  *             email: alice@example.com
  *             password: password123
+ *             firstName: Alice
+ *             lastName: Martin
+ *             phone: "+33612345678"
+ *             userType: client
  *     responses:
- *       200:
- *         description: Token returned
+ *       201:
+ *         description: User created
  *         content:
  *           application/json:
  *             example:
- *               token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *               message: User created successfully
  *               user:
  *                 id: 1
  *                 firstName: Alice
  *                 lastName: Martin
  *                 email: alice@example.com
  *                 userType: client
+ *                 phone: "+33612345678"
  *       400:
  *         description: Validation error
- *       401:
- *         description: Invalid credentials
+ *       409:
+ *         description: Email already in use
  */
 router.post('/register', registerValidators, validate, register);
 
