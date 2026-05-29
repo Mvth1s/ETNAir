@@ -5,7 +5,7 @@ const getAllReviews = async (req, res) => {
   try {
     const reviews = await prisma.review.findMany({
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         room: { select: { id: true, title: true } },
         booking: { select: { id: true, startDate: true, endDate: true } }
       }
@@ -29,7 +29,7 @@ const getReviewById = async (req, res) => {
     const review = await prisma.review.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         room: { select: { id: true, title: true } },
         booking: { select: { id: true, startDate: true, endDate: true } }
       }
@@ -67,7 +67,7 @@ const createReview = async (req, res) => {
 
         },
         include: {
-          user: { select: { id: true, name: true, email: true } },
+          user: { select: { id: true, firstName: true, lastName: true, email: true } },
           room: { select: { id: true, title: true } }
         }
       });

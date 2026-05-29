@@ -20,7 +20,10 @@ export const useAuthStore = defineStore('auth', () => {
           user.value = payload
 
           client.get(`/users/${payload.id}`).then(res => {
-            user.value = { ...user.value, name: res.data.name }
+            user.value = { ...user.value,
+              firstName: res.data.firstName,
+              lastName: res.data.lastName
+             }
           }).catch(() => {})
         } else {
           localStorage.removeItem('token')
@@ -38,7 +41,6 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem('token', newToken)
     try {
       const payload = JSON.parse(atob(newToken.split('.')[1]))
-      console.log('Token payload:', payload)  // ajouter
       user.value = payload
     } catch {
       user.value = null
@@ -57,13 +59,16 @@ export const useAuthStore = defineStore('auth', () => {
 
     const payload = JSON.parse(atob(res.data.token.split('.')[1]))
     const profile = await client.get(`/users/${payload.id}`)
-    user.value = { ...user.value, name: profile.data.name }
+    user.value = { ...user.value,
+      firstName: profile.data.firstName,
+      lastName: profile.data.lastName
+    }
 
     return res.data
   }
 
-  async function register(name, email, password, userType) {
-    const res = await client.post('/auth/register', { name, email, password, userType })
+  async function register(firstName, lastName, email, phone, password, userType) {
+  const res = await client.post('/auth/register', { firstName, lastName, email, phone, password, userType })
     return res.data
   }
 

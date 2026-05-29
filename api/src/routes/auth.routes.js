@@ -17,8 +17,10 @@ const registerValidators = [
 		.isString()
 		.isLength({ min: 6 })
 		.withMessage('Le mot de passe doit contenir au moins 6 caractères'),
-	body('name').trim().notEmpty().withMessage('Le nom est obligatoire'),
-	body('userType')
+	body('firstName').trim().notEmpty().withMessage('Le prénom est obligatoire'),
+	body('lastName').trim().notEmpty().withMessage('Le nom est obligatoire'),
+	body('phone').trim().notEmpty().withMessage('Le numéro de téléphone est obligatoire'),
+	body('userType')	
 		.isIn(['admin', 'client'])
 		.withMessage("Le type d'utilisateur doit être admin ou client")
 ];
@@ -44,13 +46,28 @@ const loginValidators = [
  *           example:
  *             email: alice@example.com
  *             password: password123
- *             name: Alice Martin
+ *             firstName: Alice
+ *             lastName: Martin
+ *             phone: "+33612345678"
  *             userType: client
  *     responses:
  *       201:
  *         description: User created
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: User created successfully
+ *               user:
+ *                 id: 1
+ *                 firstName: Alice
+ *                 lastName: Martin
+ *                 email: alice@example.com
+ *                 userType: client
+ *                 phone: "+33612345678"
  *       400:
  *         description: Validation error
+ *       409:
+ *         description: Email already in use
  */
 router.post('/register', registerValidators, validate, register);
 

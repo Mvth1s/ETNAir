@@ -11,7 +11,7 @@ const getAllRooms = async (req, res) => {
     const rooms = await prisma.room.findMany({
       where,
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         _count: { select: { reviews: true } }
         // include: on récupère aussi les infos de l'utilisateur lié
       }
@@ -39,7 +39,7 @@ const getRoomById = async (req, res) => {
     const room = await prisma.room.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         _count: { select: { reviews: true } }
       }
     });
@@ -96,7 +96,7 @@ const createRoom = async (req, res) => {
         userId
       },
       include: {
-        user: { select: { id: true, name: true, email: true } }
+        user: { select: { id: true, firstName: true, lastName: true, email: true } }
       }
     });
 
@@ -137,7 +137,7 @@ const updateRoom = async (req, res) => {
         city: city ?? existingRoom.city
       },
       include: {
-        user: { select: { id: true, name: true, email: true } }
+        user: { select: { id: true, firstName: true, lastName: true, email: true } }
       }
     });
 

@@ -1,13 +1,20 @@
 -- Table ETNAir - Schéma conforme au Prisma Schema
 
 CREATE TYPE user_role AS ENUM ('admin', 'client');
+CREATE TYPE user_gender AS ENUM ('male', 'female', 'other');
 
 CREATE TABLE IF NOT EXISTS "users" (
   "id" serial PRIMARY KEY,
-  "name" varchar NOT NULL,
+  "first_name" varchar NOT NULL,
+  "last_name" varchar NOT NULL,
   "email" varchar UNIQUE NOT NULL,
   "password" varchar NOT NULL,
   "user_type" user_role NOT NULL,
+  "phone" varchar NOT NULL, 
+  "avatar_url" varchar,
+  "birth_date" date,
+  "gender" user_gender,
+  "country" varchar default 'France',
   "created_at" timestamp DEFAULT now() NOT NULL,
   "updated_at" timestamp DEFAULT now() NOT NULL
 );

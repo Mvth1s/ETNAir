@@ -8,17 +8,23 @@ datasource db {
 }
 
 model User {
-  id        Int       @id @default(autoincrement())
-  name      String    @db.VarChar
-  email     String    @unique @db.VarChar
-  password  String    @db.VarChar
-  userType  user_role @map("user_type")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
-  bookings  Booking[]
-  reviews   Review[]
-  rooms     Room[]
-  favorites Favorite[]
+  id         Int          @id @default(autoincrement())
+  firstName  String       @map("first_name") @db.VarChar
+  lastName   String       @map("last_name") @db.VarChar
+  email      String       @unique @db.VarChar
+  password   String       @db.VarChar
+  userType   user_role    @map("user_type")
+  phone      String       @db.VarChar
+  avatarUrl  String?      @map("avatar_url") @db.VarChar
+  birthDate  DateTime?    @map("birth_date") @db.Date
+  gender     user_gender?
+  country    String?      @default("France") @db.VarChar 
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @default(now()) @updatedAt @map("updated_at")
+  bookings   Booking[]
+  reviews    Review[]
+  rooms      Room[]
+  favorites  Favorite[]
 
   @@map("users")
 }
@@ -105,4 +111,10 @@ model Favorite {
 enum user_role {
   admin
   client
+}
+
+enum user_gender {
+  male
+  female
+  other
 }

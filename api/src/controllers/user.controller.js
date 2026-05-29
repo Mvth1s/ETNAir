@@ -5,8 +5,15 @@ const getAllUsers = async (req, res) => {
   
   try {
     const users = await prisma.user.findMany({
-      select: { id: true, name: true, email: true, userType: true }
-      // select: on ne retourne pas le password pour des raisons de sécurité
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        userType: true,
+        avatarUrl: true,
+        country: true
+      }      // select: on ne retourne pas le password pour des raisons de sécurité
     });
     return res.status(200).json(users);
   } catch (err) {
@@ -28,9 +35,15 @@ const getUserById = async (req, res) => {
       where: { id },
       select: {
         id: true,
-        name: true,
+        firstName: true,
+        lastName: true,
         email: true,
-        userType: true
+        userType: true,
+        phone: true,
+        avatarUrl: true,
+        birthDate: true,
+        gender: true,
+        country: true
       }
     });
 
@@ -51,7 +64,7 @@ const getUserById = async (req, res) => {
 const updateUser = async (req, res) => {
 
   const id = parseInt(req.params.id);
-  const { name, email, userType } = req.body;
+  const { firstName, lastName, email, userType, phone, avatarUrl, birthDate, gender, country } = req.body;
 
   if (isNaN(id)) {
     return res.status(400).json({ error: 'Invalid ID' });
@@ -67,15 +80,27 @@ const updateUser = async (req, res) => {
     const updatedUser = await prisma.user.update({
       where: { id },
       data: {
-        name: name ?? existingUser.name,
-        email: email ?? existingUser.email,
-        userType: userType ?? existingUser.userType
+        firstName:  firstName  ?? existingUser.firstName,
+        lastName:   lastName   ?? existingUser.lastName,
+        email:      email      ?? existingUser.email,
+        userType:   userType   ?? existingUser.userType,
+        phone:      phone      ?? existingUser.phone,
+        avatarUrl:  avatarUrl  ?? existingUser.avatarUrl,
+        birthDate:  birthDate  ? new Date(birthDate) : existingUser.birthDate,
+        gender:     gender     ?? existingUser.gender,
+        country:    country    ?? existingUser.country
       },
       select: {
         id: true,
-        name: true,
+        firstName: true,
+        lastName: true,
         email: true,
-        userType: true
+        userType: true,
+        phone: true,
+        avatarUrl: true,
+        birthDate: true,
+        gender: true,
+        country: true
       }
     });
 
