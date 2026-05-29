@@ -25,8 +25,12 @@ const { getAllUsers, getUserById, updateUser, deleteUser } = require('../control
  *           application/json:
  *             example:
  *               - id: 1
- *                 name: Alice Martin
+ *                 firstName: Alice
+ *                 lastName: Martin
  *                 email: alice@example.com
+ *                 userType: client
+ *                 avatarUrl: https://example.com/avatar.jpg
+ *                 country: France
  */
 router.get('/', getAllUsers);
 
@@ -52,8 +56,15 @@ router.get('/', getAllUsers);
  *           application/json:
  *             example:
  *               id: 1
- *               name: Alice Martin
+ *               firstName: Alice
+ *               lastName: Martin
  *               email: alice@example.com
+ *               userType: client
+ *               phone: "+33612345678"
+ *               avatarUrl: https://example.com/avatar.jpg
+ *               birthDate: "1990-05-15"
+ *               gender: female
+ *               country: France
  *       400:
  *         description: Invalid ID
  *       404:
@@ -61,8 +72,7 @@ router.get('/', getAllUsers);
  */
 router.get('/:id', getUserById);
 
-
-// PUT user 
+// PUT /users/:id - Update a user
 /**
  * @openapi
  * /users/{id}:
@@ -71,22 +81,43 @@ router.get('/:id', getUserById);
  *     operationId: updateUser
  *     x-handler: src/controllers/user.controller.js#updateUser
  *     summary: Update a user
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           example:
- *             name: Alice Martin
- *             email: alice@example.com
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             firstName: Alice
+ *             lastName: Martin
+ *             email: alice@example.com
+ *             phone: "+33612345678"
+ *             avatarUrl: https://example.com/avatar.jpg
+ *             birthDate: "1990-05-15"
+ *             gender: female
+ *             country: France
  *     responses:
  *       200:
  *         description: User updated
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: User updated successfully
+ *               user:
+ *                 id: 1
+ *                 firstName: Alice
+ *                 lastName: Martin
+ *                 email: alice@example.com
+ *                 userType: client
+ *                 phone: "+33612345678"
+ *                 avatarUrl: https://example.com/avatar.jpg
+ *                 birthDate: "1990-05-15"
+ *                 gender: female
+ *                 country: France
  *       400:
  *         description: Invalid ID
  *       404:
@@ -94,7 +125,7 @@ router.get('/:id', getUserById);
  */
 router.put('/:id', updateUser);
 
-// DELETE user
+// DELETE /users/:id - Delete a user
 /**
  * @openapi
  * /users/{id}:
@@ -117,6 +148,6 @@ router.put('/:id', updateUser);
  *       404:
  *         description: User not found
  */
-router.delete('/:id', deleteUser)
+router.delete('/:id', deleteUser);
 
 module.exports = router;
