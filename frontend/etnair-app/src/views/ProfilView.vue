@@ -131,7 +131,13 @@ const avatarUrl = computed(() => {
   return profileData.value.avatarUrl || 'https://i.pravatar.cc/150?img=65'
 })
 
-const displayGender = computed(() => profileData.value.gender || 'Non renseigne')
+const displayGender = computed(() => {
+  const g = profileData.value.gender
+  if (g === 'male') return 'Homme'
+  if (g === 'female') return 'Femme'
+  if (g === 'other') return 'Autre'
+  return 'Non renseigne'
+})
 const displayCountry = computed(() => profileData.value.country || 'Non renseigne')
 
 const displayAge = computed(() => {
@@ -381,8 +387,8 @@ onMounted(loadProfile)
 }
 
 .details-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 1rem;
 }
 
