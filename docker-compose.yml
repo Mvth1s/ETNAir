@@ -6,6 +6,8 @@ networks:
 
 volumes:
   postgres_data:
+  api_node_modules:
+  pgadmin_data:
 
 services:
   db:
@@ -40,10 +42,21 @@ services:
       - "3000:3000"
     volumes:
       - ./api:/app
-      - /app/node_modules
-    command: npx nodemon server.js
+      - api_node_modules:/app/node_modules
+    command: sh -c "npx prisma generate && npx nodemon server.js"
     depends_on:
       - db
+    networks:
+      - etnair-network
+  
+  front:
+    build: ./frontend/etnair-app
+    container_name: etnair-front
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
     networks:
       - etnair-network
 
@@ -56,6 +69,8 @@ services:
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
     ports:
       - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
     depends_on:
       - db
     networks:

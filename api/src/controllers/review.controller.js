@@ -5,7 +5,7 @@ const getAllReviews = async (req, res) => {
   try {
     const reviews = await prisma.review.findMany({
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         room: { select: { id: true, title: true } },
         booking: { select: { id: true, startDate: true, endDate: true } }
       }
@@ -29,7 +29,7 @@ const getReviewById = async (req, res) => {
     const review = await prisma.review.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
         room: { select: { id: true, title: true } },
         booking: { select: { id: true, startDate: true, endDate: true } }
       }
@@ -56,19 +56,33 @@ const createReview = async (req, res) => {
   }
 
   try {
-    const review = await prisma.review.create({
-      data: {
-        rate,
-        content,
-        roomId,
-        bookingId: bookingId || null,
-        userId
+    const review = await prisma.$transaction(async (tx) => {
+      const created = await tx.review.create({
+        data: {
+          rate,
+          content,
+          roomId,
+          bookingId: bookingId || null,
+          userId
 
-      },
-      include: {
-        user: { select: { id: true, name: true, email: true } },
-        room: { select: { id: true, title: true } }
-      }
+        },
+        include: {
+          user: { select: { id: true, firstName: true, lastName: true, email: true } },
+          room: { select: { id: true, title: true } }
+        }
+      });
+
+      const aggregate = await tx.review.aggregate({
+        where: { roomId },
+        _avg: { rate: true }
+      });
+
+      await tx.room.update({
+        where: { id: roomId },
+        data: { rate: aggregate._avg.rate || 0 }
+      });
+
+      return created;
     });
     return res.status(201).json(review);
   } catch (err) {
@@ -77,4 +91,39 @@ const createReview = async (req, res) => {
   }
 };
 
-module.exports = { getAllReviews, getReviewById, createReview };
+// DELETE /reviews/:id - Delete a review (requires JWT)
+const deleteReview = async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
+  }
+
+  try {
+    const review = await prisma.review.findUnique({
+      where: { id }
+    });
+
+    if (!review) {
+      return res.status(404).json({ error: 'Review not found' });
+    }
+
+    await prisma.review.delete({
+      where: { id }
+    });
+
+    return res.status(200).json({
+      message: 'Review deleted successfully',
+      deletedReview: {
+        id: review.id,
+        roomId: review.roomId,
+        rate: review.rate
+      }
+    });
+  } catch (err) {
+    console.log('DELETE REVIEW ERROR:', err);
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+module.exports = { getAllReviews, getReviewById, createReview, deleteReview };

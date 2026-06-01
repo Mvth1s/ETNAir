@@ -7,9 +7,18 @@
 	},
 	"dependencies": {
 		"@prisma/client": "^6.19.3",
+		"@faker-js/faker": "^9.0.0",
+		"pg": "^8.13.0",
 		"bcrypt": "^5.1.1",
 		"express": "^4.22.2",
+		"express-validator": "^7.2.1",
 		"jsonwebtoken": "^9.0.2",
-		"prisma": "^6.19.3"
-	}
+		"prisma": "^6.19.3",
+		"cors": "^2.8.5",
+		"swagger-jsdoc": "^6.2.8",
+		"swagger-ui-express": "^5.0.1"
+	},
+    "devDependencies": {
+        "dotenv": "^16.0.0"
+    }
 }
