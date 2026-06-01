@@ -118,7 +118,12 @@
             </label>
             <label>
               Fin
-              <input v-model="availabilityForms[room.id].endDate" type="date" required />
+              <input
+                v-model="availabilityForms[room.id].endDate"
+                type="date"
+                required
+                :min="availabilityForms[room.id].startDate || ''"
+              />
             </label>
             <label class="checkbox">
               <input v-model="availabilityForms[room.id].isAvailable" type="checkbox" />
@@ -191,7 +196,7 @@
                     </label>
                     <label>
                       Fin
-                      <input v-model="editingAvailability.endDate" type="date" required />
+                      <input v-model="editingAvailability.endDate" type="date" required:min="editingAvailability.startDate || ''" />
                     </label>
                     <div class="availability-editor-actions">
                       <button class="primary-button small" type="button" @click="saveAvailability(room.id)">Enregistrer</button>
@@ -280,6 +285,16 @@ function formatDate(date) {
 	return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(date))
 }
 
+/**
+ * Utility: Creates a Date object at 00:00 local time.
+ * This neutralizes GMT/timezone offsets by focusing only on YYYY, MM, DD.
+ */
+function toLocalDate(date) {
+	if (!date) return null
+	const d = new Date(date)
+	return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+}
+
 function getApiErrorMessage(error, fallbackMessage) {
   return error?.response?.data?.error || error?.response?.data?.message || error?.message || fallbackMessage
 }
@@ -302,10 +317,22 @@ function goNextMonth() {
 }
 
 function availabilityStatus(date) {
-	const day = new Date(date)
+	const day = toLocalDate(date)
 
 	if (isDayInSelectedBooking(day)) {
 		return 'available'
+	}
+
+	// S'assurer que les autres bookings pour ce logement sont vérifiés (pour ne pas proposer une date déjà prise)
+	if (selectedBooking.value) {
+		const isBlockedByOtherBooking = bookings.value.some((b) => {
+			if (Number(b.id) === Number(selectedBooking.value.id)) return false
+			if (Number(b.roomId) !== Number(selectedBooking.value.roomId)) return false
+			const start = toLocalDate(new Date(b.startDate))
+			const end = toLocalDate(new Date(b.endDate))
+			return day >= start && day <= end
+		})
+		if (isBlockedByOtherBooking) return 'blocked'
 	}
 
 	const blocked = bookingAvailabilities.value.some((availability) => {
@@ -325,15 +352,17 @@ function availabilityStatus(date) {
 
 function isDayInSelectedBooking(day) {
 	if (!selectedBooking.value) return false
-	const start = new Date(selectedBooking.value.startDate)
-	const end = new Date(selectedBooking.value.endDate)
-	return day >= start && day < end
+	const start = toLocalDate(new Date(selectedBooking.value.startDate))
+	const end = toLocalDate(new Date(selectedBooking.value.endDate))
+	const d = toLocalDate(day)
+	return d >= start && d <= end
 }
 
 function isDateInRange(date, availability) {
-	const start = new Date(availability.startDate)
-	const end = new Date(availability.endDate)
-	return date >= start && date < end
+	const start = toLocalDate(new Date(availability.startDate))
+	const end = toLocalDate(new Date(availability.endDate))
+	const d = toLocalDate(date)
+	return d >= start && d <= end
 }
 
 
@@ -362,28 +391,32 @@ function handleDayClick(cell) {
 	bookingStatus.value = ''
 
 	if (!bookingStart.value || bookingEnd.value) {
-		bookingStart.value = cell.date
+		bookingStart.value = toLocalDate(cell.date)
 		bookingEnd.value = null
 		return
 	}
 
-	if (cell.date <= bookingStart.value) {
-		bookingStart.value = cell.date
+	const clickedDate = toLocalDate(cell.date)
+	const start = toLocalDate(bookingStart.value)
+
+	if (clickedDate <= start) {
+		bookingStart.value = clickedDate
 		bookingEnd.value = null
 		return
 	}
 
-	if (!isRangeAvailable(bookingStart.value, cell.date)) {
+	if (!isRangeAvailable(start, clickedDate)) {
 		bookingStatus.value = 'La periode contient des dates indisponibles.'
 		return
 	}
 
-	bookingEnd.value = cell.date
+	bookingEnd.value = clickedDate
 }
 
 function isRangeAvailable(start, end) {
-	const cursor = new Date(start)
-	while (cursor <= end) {
+	const cursor = toLocalDate(start)
+	const limit = toLocalDate(end)
+	while (cursor <= limit) {
 		if (availabilityStatus(cursor) !== 'available') return false
 		cursor.setDate(cursor.getDate() + 1)
 	}
@@ -405,53 +438,54 @@ function cancelEditAvailability() {
 }
 
 async function fetchAllData() {
-	bookingsLoading.value = true
-	roomsLoading.value = true
-	bookingsError.value = ''
-	roomsError.value = ''
+  bookingsLoading.value = true
+  roomsLoading.value = true
+  bookingsError.value = ''
+  roomsError.value = ''
 
-	try {
-		const [bookingsRes, roomsRes] = await Promise.all([
-			client.get('/bookings'),
-			client.get('/rooms'),
-		])
+  try {
+    const [bookingsRes, roomsRes] = await Promise.all([
+      client.get('/bookings'),
+      client.get('/rooms'),
+    ])
 
-		bookings.value = bookingsRes.data
-		rooms.value = roomsRes.data
+    bookings.value = bookingsRes.data
+    rooms.value = roomsRes.data
 
-		try {
-			const availRes = await client.get('/availabilities')
-			availabilities.value = availRes.data
+    try {
+      const availRes = await client.get('/availabilities')
+      availabilities.value = availRes.data
 
-			if (selectedBooking.value) {
-				bookingAvailabilities.value = availRes.data.filter(
-					(availability) => availability.roomId === selectedBooking.value.roomId
-				)
-			}
-		} catch {
-			availabilities.value = []
-			if (selectedBooking.value) {
-				bookingAvailabilities.value = []
-			}
-		}
+      // ✏️ MODIFIÉ : met à jour bookingAvailabilities si un booking editor est ouvert
+      if (selectedBooking.value) {
+        bookingAvailabilities.value = availRes.data.filter(
+          (availability) => Number(availability.roomId) === Number(selectedBooking.value.roomId)
+        )
+      }
+    } catch {
+      availabilities.value = []
+      if (selectedBooking.value) {
+        bookingAvailabilities.value = []
+      }
+    }
 
-		ownerRooms.value.forEach((room) => {
-			if (!availabilityForms.value[room.id]) {
-				availabilityForms.value[room.id] = {
-					startDate: '',
-					endDate: '',
-					isAvailable: true,
-					status: '',
-				}
-			}
-		})
-	} catch (error) {
-		bookingsError.value = 'Impossible de charger les reservations.'
-		roomsError.value = 'Impossible de charger les logements.'
-	} finally {
-		bookingsLoading.value = false
-		roomsLoading.value = false
-	}
+    ownerRooms.value.forEach((room) => {
+      if (!availabilityForms.value[room.id]) {
+        availabilityForms.value[room.id] = {
+          startDate: '',
+          endDate: '',
+          isAvailable: true,
+          status: '',
+        }
+      }
+    })
+  } catch (error) {
+    bookingsError.value = 'Impossible de charger les reservations.'
+    roomsError.value = 'Impossible de charger les logements.'
+  } finally {
+    bookingsLoading.value = false
+    roomsLoading.value = false
+  }
 }
 
 function roomBookings(roomId) {
@@ -488,25 +522,28 @@ function roomMonthCells(roomId) {
 }
 
 function roomDayStatus(date, roomId) {
+  const day = toLocalDate(date)
   const roomAvails = availabilities.value.filter((a) => Number(a.roomId) === Number(roomId))
   const roomBkgs = bookings.value.filter((b) => Number(b.roomId) === Number(roomId))
 
   const isBooked = roomBkgs.some((b) => {
-    const s = new Date(b.startDate)
-    const e = new Date(b.endDate)
-    return date >= s && date < e
+    const s = toLocalDate(new Date(b.startDate))
+    const e = toLocalDate(new Date(b.endDate))
+    return day >= s && day <= e
   })
   if (isBooked) return 'booked'
 
   const blocked = roomAvails.some((a) => {
     if (a.isAvailable !== false) return false
-    return date >= new Date(a.startDate) && date < new Date(a.endDate)
+    return day >= toLocalDate(new Date(a.startDate)) &&
+           day <= toLocalDate(new Date(a.endDate))
   })
   if (blocked) return 'blocked'
 
   const available = roomAvails.some((a) => {
     if (a.isAvailable !== true) return false
-    return date >= new Date(a.startDate) && date < new Date(a.endDate)
+    return day >= toLocalDate(new Date(a.startDate)) &&
+           day <= toLocalDate(new Date(a.endDate))
   })
   return available ? 'available' : 'none'
 }
@@ -570,7 +607,7 @@ function filteredAvailabilities(roomId) {
       const end = new Date(a.endDate)
       return start <= monthEnd && end >= monthStart
     })
-    .sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+    .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))
 }
 
 async function openBookingEditor(booking) {
@@ -600,6 +637,11 @@ async function updateBookingDates() {
 		bookingStatus.value = 'Selectionne une nouvelle plage.'
 		return
 	}
+
+  if (bookingEnd.value < bookingStart.value) {
+    bookingStatus.value = 'La date de depart doit etre apres la date d arrivee.'
+    return
+  }
 
 	try {
 		await client.put(`/bookings/${selectedBooking.value.id}`, {
@@ -632,6 +674,11 @@ async function createAvailability(roomId) {
 		form.status = 'Dates requises.'
 		return
 	}
+
+  if (new Date(form.endDate) < new Date(form.startDate)) {
+    form.status = 'La date de fin doit etre apres la date de debut.'
+    return
+  }
 
 	try {
 		await client.post('/availabilities', {
@@ -667,6 +714,11 @@ async function saveAvailability(roomId) {
   const form = editingAvailability.value
   if (!form.startDate || !form.endDate) {
     form.error = 'Les deux dates sont requises.'
+    return
+  }
+
+  if (new Date(form.endDate) < new Date(form.startDate)) {
+    form.error = 'La date de fin doit etre apres la date de debut.'
     return
   }
 
