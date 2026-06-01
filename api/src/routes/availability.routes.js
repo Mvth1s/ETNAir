@@ -113,7 +113,7 @@ router.post('/', authMiddleware, createAvailability);
  *     tags: [Availabilities]
  *     operationId: updateAvailability
  *     x-handler: src/controllers/availability.controller.js#updateAvailability
- *     summary: Update availability dates (can extend but not reduce if booking exists)
+ *     summary: Update availability dates only if no booking overlaps
  *     parameters:
  *       - in: path
  *         name: id
@@ -139,13 +139,13 @@ router.post('/', authMiddleware, createAvailability);
  *               endDate: 2026-05-15
  *               isAvailable: true
  *       400:
- *         description: Invalid request or cannot shorten availability due to existing booking
+ *         description: Invalid request, availability booked, or a booking overlaps this availability
  *       404:
  *         description: Availability not found
  *       401:
  *         description: Unauthorized
  */
-router.put('/:id', authMiddleware, ...idParamValidator, ...updateAvailabilityValidators, validate, updateAvailability);
+router.put('/:id', authMiddleware, idParamValidator, updateAvailabilityValidators, validate, updateAvailability);
 
 
 // DELETE /availabilities/:id - Delete an availability
@@ -156,7 +156,7 @@ router.put('/:id', authMiddleware, ...idParamValidator, ...updateAvailabilityVal
  *     tags: [Availabilities]
  *     operationId: deleteAvailability
  *     x-handler: src/controllers/availability.controller.js#deleteAvailability
- *     summary: Delete an availability (only if no booking or booking starts in more than 1 month)
+ *     summary: Delete an availability only if no booking overlaps
  *     parameters:
  *       - in: path
  *         name: id
@@ -167,12 +167,12 @@ router.put('/:id', authMiddleware, ...idParamValidator, ...updateAvailabilityVal
  *       204:
  *         description: Availability deleted
  *       400:
- *         description: Cannot delete due to booking constraint
+ *         description: Cannot delete because availability is booked or a booking overlaps this availability
  *       404:
  *         description: Availability not found
  *       401:
  *         description: Unauthorized
  */
-router.delete('/:id', authMiddleware, ...idParamValidator, validate, deleteAvailability);
+router.delete('/:id', authMiddleware, idParamValidator, validate, deleteAvailability);
 
 module.exports = router;

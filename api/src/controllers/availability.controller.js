@@ -69,7 +69,7 @@ const createAvailability = async (req, res) => {
   }
 };
 
-// PUT /availabilities/:id - Update availability dates (can extend but not reduce if booking exists)
+// PUT /availabilities/:id - Update availability dates only if no booking overlaps
 const updateAvailability = async (req, res) => {
   const id = parseInt(req.params.id);
   const { startDate, endDate } = req.body;
@@ -92,41 +92,27 @@ const updateAvailability = async (req, res) => {
       return res.status(404).json({ error: 'Availability not found' });
     }
 
+    if (currentAvailability.isAvailable === false) {
+      return res.status(400).json({
+        error: 'Cannot update availability: this period is booked'
+      });
+    }
+
     const newStartDate = new Date(startDate);
     const newEndDate = new Date(endDate);
-    const currentStartDate = new Date(currentAvailability.startDate);
-    const currentEndDate = new Date(currentAvailability.endDate);
 
-    // Check if we're trying to shorten the availability period
-    if (newStartDate > currentStartDate || newEndDate < currentEndDate) {
-      // Get bookings for this room
-      const bookings = await prisma.booking.findMany({
-        where: { roomId: currentAvailability.roomId }
-      });
-
-      // Check if any booking overlaps with the reduced period
-      for (const booking of bookings) {
-        const bookingStart = new Date(booking.startDate);
-        const bookingEnd = new Date(booking.endDate);
-
-        // If shortening the start date and booking is in the reduced period
-        if (newStartDate > currentStartDate) {
-          if (bookingStart < newStartDate && bookingEnd > currentStartDate) {
-            return res.status(400).json({ 
-              error: 'Cannot shorten availability: booking exists in the period being removed at start date' 
-            });
-          }
-        }
-
-        // If shortening the end date and booking is in the reduced period
-        if (newEndDate < currentEndDate) {
-          if (bookingStart < currentEndDate && bookingEnd > newEndDate) {
-            return res.status(400).json({ 
-              error: 'Cannot shorten availability: booking exists in the period being removed at end date' 
-            });
-          }
-        }
+    const bookings = await prisma.booking.findMany({
+      where: {
+        roomId: currentAvailability.roomId,
+        startDate: { lt: newEndDate },
+        endDate: { gt: newStartDate }
       }
+    });
+
+    if (bookings.length > 0) {
+      return res.status(400).json({
+        error: 'Cannot update availability: a booking overlaps this period'
+      });
     }
 
     // Update the availability
@@ -149,7 +135,7 @@ const updateAvailability = async (req, res) => {
 };
 
 
-// DELETE /availabilities/:id - Delete an availability (only if no booking or booking starts in more than 1 month)
+// DELETE /availabilities/:id - Delete an availability only if no booking overlaps
 const deleteAvailability = async (req, res) => {
   const id = parseInt(req.params.id);
 
@@ -164,18 +150,25 @@ const deleteAvailability = async (req, res) => {
       return res.status(404).json({ error: 'Availability not found' });
     }
 
+    if (availability.isAvailable === false) {
+      return res.status(400).json({
+        error: 'Cannot delete availability: this period is booked'
+      });
+    }
+
     // Get bookings for this room that overlap with the availability
     const bookings = await prisma.booking.findMany({
       where: {
         roomId: availability.roomId,
-        startDate: { lte: availability.endDate },
-        endDate: { gte: availability.startDate }
+        startDate: { lt: availability.endDate },
+        endDate: { gt: availability.startDate }
       }
     });
 
-  // Cannot delete if a booking exists on this period
     if (bookings.length > 0) {
-      return res.status(400).json({ error: 'Cannot delete: a booking exists on this availability period' });
+      return res.status(400).json({
+        error: 'Cannot delete availability: a booking overlaps this period'
+      });
     }
 
     // Delete the availability
