@@ -139,8 +139,11 @@
             <h4>Reservations de ce logement</h4>
             <div v-if="roomBookings(room.id).length === 0" class="muted">Aucune reservation.</div>
             <ul v-else>
-              <li v-for="booking in roomBookings(room.id)" :key="booking.id">
-                {{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}
+              <li v-for="booking in roomBookings(room.id)" :key="booking.id" class="bkg-item">
+                <span class="bkg-range">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</span>
+                <span v-if="booking.user" class="bkg-user">
+                  — {{ booking.user.firstName }} {{ booking.user.lastName }}
+                </span>
               </li>
             </ul>
           </div>
@@ -1027,6 +1030,16 @@ h4 {
 	padding-left: 1.1rem;
 	margin: 0.4rem 0 0;
 	color: #4b5563;
+}
+
+.bkg-item {
+  font-size: 0.9rem;
+  margin-bottom: 0.2rem;
+}
+
+.bkg-user {
+  font-weight: 600;
+  color: #4c1d95;
 }
 
 .room-availabilities ul {
