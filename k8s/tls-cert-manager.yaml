@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: cert-manager
 
+---
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
@@ -21,7 +22,24 @@ spec:
         ingress:
           class: traefik
 
-# Certificate : app.etnair.com 
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: admin@etnair.com
+    privateKeySecretRef:
+      name: letsencrypt-staging-key
+    solvers:
+    - http01:
+        ingress:
+          class: traefik
+
+---
+# Certificate : app.etnair.com
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -37,6 +55,7 @@ spec:
   dnsNames:
   - app.etnair.com
 
+---
 # Certificate : grafana.etnair.com
 apiVersion: cert-manager.io/v1
 kind: Certificate

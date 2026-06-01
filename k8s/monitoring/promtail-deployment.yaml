@@ -77,10 +77,6 @@ data:
         kubernetes_sd_configs:
           - role: pod
         relabel_configs:
-          # N'inclure que les pods avec logs actifs
-          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
-            action: drop
-            regex: "false"
           # Labels utiles pour filtrer dans Grafana
           - source_labels: [__meta_kubernetes_namespace]
             target_label: namespace
