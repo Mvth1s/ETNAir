@@ -15,9 +15,9 @@ services:
     container_name: etnair-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: etnair_user
-      POSTGRES_PASSWORD: etnair_pass
-      POSTGRES_DB: etnair_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -31,11 +31,11 @@ services:
     restart: unless-stopped
     environment:
       DB_HOST: db
-      DB_USER: etnair_user
-      DB_PASSWORD: etnair_pass
-      DB_NAME: etnair_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
       PORT: 3000
-      DATABASE_URL: postgresql://etnair_user:etnair_pass@db:5432/etnair_db
+      DATABASE_URL: ${DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: 24h
     ports:
@@ -65,8 +65,8 @@ services:
     container_name: etnair-pgadmin
     restart: unless-stopped
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@etnair.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
     ports:
       - "5050:80"
     volumes:

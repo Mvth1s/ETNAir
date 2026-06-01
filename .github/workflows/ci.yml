@@ -20,6 +20,9 @@ jobs:
         run: npm audit --audit-level=high || true
         working-directory: ./api
       - name: Run tests
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: npm test || true
         working-directory: ./api
 
@@ -78,9 +81,27 @@ jobs:
     runs-on: self-hosted
     needs: [build-api, build-frontend]
     if: github.ref == 'refs/heads/main'
+    env:
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      PGADMIN_DEFAULT_EMAIL: ${{ secrets.PGADMIN_DEFAULT_EMAIL }}
+      PGADMIN_DEFAULT_PASSWORD: ${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
+      MINIO_ROOT_USER: ${{ secrets.MINIO_ROOT_USER }}
+      MINIO_ROOT_PASSWORD: ${{ secrets.MINIO_ROOT_PASSWORD }}
+      MINIO_ACCESS_KEY: ${{ secrets.MINIO_ACCESS_KEY }}
+      MINIO_SECRET_KEY: ${{ secrets.MINIO_SECRET_KEY }}
+      MINIO_ENDPOINT: ${{ secrets.MINIO_ENDPOINT }}
+      MINIO_BUCKET: ${{ secrets.MINIO_BUCKET }}
+      GF_SECURITY_ADMIN_PASSWORD: ${{ secrets.GF_SECURITY_ADMIN_PASSWORD }}
+      VELERO_AWS_ACCESS_KEY_ID: ${{ secrets.VELERO_AWS_ACCESS_KEY_ID }}
+      VELERO_AWS_SECRET_ACCESS_KEY: ${{ secrets.VELERO_AWS_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Apply K8s secret
+
+      - name: Create PostgreSQL K8s secret
         run: |
           kubectl create secret generic pg-credentials \
             --from-literal=POSTGRES_USER=${{ secrets.POSTGRES_USER }} \
@@ -88,16 +109,44 @@ jobs:
             --from-literal=POSTGRES_DB=${{ secrets.POSTGRES_DB }} \
             --from-literal=DATABASE_URL=${{ secrets.DATABASE_URL }} \
             --from-literal=JWT_SECRET=${{ secrets.JWT_SECRET }} \
+            --from-literal=DB_USER=${{ secrets.POSTGRES_USER }} \
+            --from-literal=DB_PASSWORD=${{ secrets.POSTGRES_PASSWORD }} \
+            --from-literal=DB_NAME=${{ secrets.POSTGRES_DB }} \
             --dry-run=client -o yaml | kubectl apply -f -
-      - name: Deploy API to K3s
+
+      - name: Create MinIO K8s secret
         run: |
-          kubectl set image deployment/api api=${{ secrets.DOCKERHUB_USERNAME }}/etnair-api:${{ github.sha }}
-          kubectl rollout status deployment/api --timeout=120s
-      - name: Deploy Frontend to K3s
+          kubectl create namespace storage --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret generic minio-credentials \
+            --namespace=storage \
+            --from-literal=rootUser=${{ secrets.MINIO_ROOT_USER }} \
+            --from-literal=rootPassword=${{ secrets.MINIO_ROOT_PASSWORD }} \
+            --from-literal=accessKey=${{ secrets.MINIO_ACCESS_KEY }} \
+            --from-literal=secretKey=${{ secrets.MINIO_SECRET_KEY }} \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Create Grafana K8s secret
         run: |
-          if kubectl get deployment frontend 2>/dev/null; then
-            kubectl set image deployment/frontend frontend=${{ secrets.DOCKERHUB_USERNAME }}/etnair-frontend:${{ github.sha }}
-            kubectl rollout status deployment/frontend --timeout=120s
-          else
-            echo "Deployment frontend absent, skipping"
-          fi
+          kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret generic grafana-credentials \
+            --namespace=monitoring \
+            --from-literal=GF_SECURITY_ADMIN_PASSWORD=${{ secrets.GF_SECURITY_ADMIN_PASSWORD }} \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Create PgAdmin K8s secret
+        run: |
+          kubectl create secret generic pgadmin-credentials \
+            --from-literal=PGADMIN_DEFAULT_EMAIL=${{ secrets.PGADMIN_DEFAULT_EMAIL }} \
+            --from-literal=PGADMIN_DEFAULT_PASSWORD=${{ secrets.PGADMIN_DEFAULT_PASSWORD }} \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Generate Velero credentials file
+        run: |
+          cat > /tmp/velero-credentials << EOF
+          [default]
+          aws_access_key_id=${{ secrets.VELERO_AWS_ACCESS_KEY_ID }}
+          aws_secret_access_key=${{ secrets.VELERO_AWS_SECRET_ACCESS_KEY }}
+          EOF
+
+      - name: Deploy to K3s
+        run: kubectl apply -f k8s/
