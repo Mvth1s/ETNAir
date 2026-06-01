@@ -139,7 +139,7 @@ router.post('/', authMiddleware, createAvailability);
  *               endDate: 2026-05-15
  *               isAvailable: true
  *       400:
- *         description: Invalid request or cannot update because a booking overlaps this availability
+ *         description: Invalid request, availability booked, or a booking overlaps this availability
  *       404:
  *         description: Availability not found
  *       401:
@@ -167,7 +167,7 @@ router.put('/:id', authMiddleware, idParamValidator, updateAvailabilityValidator
  *       204:
  *         description: Availability deleted
  *       400:
- *         description: Cannot delete because a booking overlaps this availability
+ *         description: Cannot delete because availability is booked or a booking overlaps this availability
  *       404:
  *         description: Availability not found
  *       401:

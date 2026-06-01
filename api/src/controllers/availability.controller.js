@@ -92,6 +92,12 @@ const updateAvailability = async (req, res) => {
       return res.status(404).json({ error: 'Availability not found' });
     }
 
+    if (currentAvailability.isAvailable === false) {
+      return res.status(400).json({
+        error: 'Cannot update availability: this period is booked'
+      });
+    }
+
     const newStartDate = new Date(startDate);
     const newEndDate = new Date(endDate);
 
@@ -142,6 +148,12 @@ const deleteAvailability = async (req, res) => {
     const availability = await prisma.availability.findUnique({ where: { id } });
     if (!availability) {
       return res.status(404).json({ error: 'Availability not found' });
+    }
+
+    if (availability.isAvailable === false) {
+      return res.status(400).json({
+        error: 'Cannot delete availability: this period is booked'
+      });
     }
 
     // Get bookings for this room that overlap with the availability
