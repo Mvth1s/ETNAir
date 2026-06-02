@@ -29,6 +29,8 @@
         <span class="rating-chip">⭐ {{ averageRate }} ({{ reviews.length }} avis)</span>
         <span class="meta-dot">·</span>
         <span class="meta-text">{{ room?.numberOfRooms || 1 }} chambres</span>
+        <span class="meta-dot">·</span>
+        <span class="meta-text">{{ (room?.numberOfRooms || 1) * 2 }} voyageurs</span>
       </div>
 
       <div class="photo-grid">
