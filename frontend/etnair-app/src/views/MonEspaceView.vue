@@ -20,7 +20,11 @@
       <div v-else class="bookings-grid">
         <article v-for="booking in userBookings" :key="booking.id" class="booking-card">
           <div>
-            <h3>{{ booking.room?.title || 'Logement' }}</h3>
+            <h3>
+              <button class="booking-link-button" type="button" @click="goToRoomDetails(booking.room?.id)">
+                {{ booking.room?.title || 'Logement' }}
+              </button>
+            </h3>
             <p class="booking-dates">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</p>
           </div>
           <div class="booking-actions">
@@ -674,6 +678,11 @@ function closeBookingEditor() {
 	bookingAvailabilities.value = []
 }
 
+function goToRoomDetails(roomId) {
+  if (!roomId) return
+  router.push(`/details/${roomId}`)
+}
+
 function openReviewPopup(booking) {
   reviewPopupBooking.value = booking
 }
@@ -913,6 +922,19 @@ h4 {
 .booking-dates {
 	color: #6b7280;
 	margin: 0.25rem 0 0;
+}
+
+.booking-link-button {
+  all: unset;
+  cursor: pointer;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #4c1d95;
+  text-align: left;
+}
+
+.booking-link-button:hover {
+  text-decoration: underline;
 }
 
 .booking-editor {
