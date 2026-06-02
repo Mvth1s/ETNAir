@@ -1,7 +1,7 @@
 <template>
-  <article class="room-card" @click="goToDetails" style="cursor:pointer">
+  <article class="room-card" @click="goToDetails($event)" v-on:dragstart="prepareDrag" v-on:dragend="openDetailsOnDragEnd" draggable="true" style="cursor:pointer">
     <div class="room-image-wrap">
-      <img :src="coverPhoto.url" :alt="coverPhoto.label" class="room-image" loading="lazy" referrerpolicy="no-referrer" />
+      <img draggable="false" :src="coverPhoto.url" :alt="coverPhoto.label" class="room-image" loading="lazy" referrerpolicy="no-referrer" />
       <button
         class="favorite-button"
         type="button"
@@ -62,7 +62,30 @@ const coverPhoto = computed(() => {
   }
 })
 
-function goToDetails() {
+function goToDetails(event) {
+  const url = `/details/${props.room.id}`
+
+  if (event?.ctrlKey || event?.metaKey) {
+    window.open(url, '_blank')
+    return
+  }
+
+  router.push(url)
+}
+
+function prepareDrag(event) {
+  const url = `${window.location.origin}/details/${props.room.id}`
+  if (!event.dataTransfer) return
+
+  event.dataTransfer.effectAllowed = 'copyLink'
+  event.dataTransfer.setData('text/plain', url)
+  event.dataTransfer.setData('text/uri-list', url)
+}
+
+function openDetailsOnDragEnd(event) {
+  const dropEffect = event.dataTransfer?.dropEffect
+  if (dropEffect && dropEffect !== 'none') return
+
   router.push(`/details/${props.room.id}`)
 }
 
