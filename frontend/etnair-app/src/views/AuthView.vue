@@ -146,14 +146,6 @@
             <div v-if="regErrors.password" class="error-message">{{ regErrors.password }}</div>
           </div>
 
-          <div class="form-group">
-            <label class="label">Type de compte</label>
-            <select v-model="reg.userType" class="input select-input">
-              <option value="client">Client</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-
           <button class="submit-btn" @click="handleRegister" :disabled="loading" :class="{ loading: loading }">
             <span v-if="loading" class="spinner"></span>
             <span v-if="loading">Création...</span>
@@ -192,7 +184,7 @@ const loginSuccess = ref(false)
 const sessionActive = ref(false)
 
 // Register form state
-const reg = ref({ firstName: '', lastName: '', email: '', phone: '', password: '', userType: 'client' })
+const reg = ref({ firstName: '', lastName: '', email: '', phone: '', password: '' })
 const regErrors = ref({ firstName: '', lastName: '', email: '', phone: '', password: '' })
 const registerError = ref('')
 const registerSuccess = ref(false)
@@ -313,7 +305,7 @@ async function handleRegister() {
       email: reg.value.email,
       phone: reg.value.phone,
       password: reg.value.password,
-      userType: reg.value.userType
+      userType: 'client'
     })
     
     await auth.register(
@@ -322,7 +314,7 @@ async function handleRegister() {
       reg.value.email,
       reg.value.phone,
       reg.value.password,
-      reg.value.userType
+      'client'
     )
 
     registerSuccess.value = true
@@ -331,7 +323,7 @@ async function handleRegister() {
     setTimeout(() => {
       activeTab.value = 'login'
       log.value.email = reg.value.email
-      reg.value = { firstName: '', lastName: '', email: '', phone: '', password: '', userType: 'client' }
+      reg.value = { firstName: '', lastName: '', email: '', phone: '', password: '' }
       registerSuccess.value = false
     }, 1500)
   } catch (error) {
