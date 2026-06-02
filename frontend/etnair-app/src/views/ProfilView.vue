@@ -60,7 +60,7 @@
           <p v-else class="value">{{ profileData.lastName || '-' }}</p>
         </article>
         <article class="detail-card">
-          <p class="label">Date de naissance</p>
+          <p class="label">Âge</p>
           <input v-if="isEditing" v-model="editableData.birthDate" type="date" class="edit-input" />
           <p v-else class="value">{{ displayAge }}</p>
         </article>
@@ -70,7 +70,7 @@
             <option value="male">Homme</option>
             <option value="female">Femme</option>
             <option value="other">Autre</option>
-            <option value="not_specified">Non renseigné</option>
+            <option :value="null">Non renseigné</option>
           </select>
           <p v-else class="value">{{ displayGender }}</p>
         </article>
@@ -91,11 +91,7 @@
         </article>
         <article class="detail-card">
           <p class="label">Type de compte</p>
-          <select v-if="isEditing" v-model="editableData.userType" class="edit-input">
-            <option value="client">Client</option>
-            <option value="host">Hôte</option>
-          </select>
-          <p v-else class="value">{{ profileData.userType === 'host' ? 'Hôte' : 'Client' }}</p>
+          <p class="value">{{ profileData.userType === 'admin' ? 'Hôte' : 'Client' }}</p>
         </article>
       </div>
     </section>
@@ -180,8 +176,7 @@ function startEditing() {
     lastName: profileData.value.lastName || '',
     email: profileData.value.email || '',
     phone: profileData.value.phone || '',
-    userType: profileData.value.userType || 'client',
-    gender: profileData.value.gender || 'not_specified',
+    gender: profileData.value.gender || '',
     country: profileData.value.country || '',
     avatarUrl: profileData.value.avatarUrl || '',
     birthDate: profileData.value.birthDate ? profileData.value.birthDate.split('T')[0] : ''
@@ -197,7 +192,16 @@ async function saveProfile() {
   error.value = ''
 
   try {
-    const response = await client.put(`/users/${userId}`, editableData.value)
+    const payload = { ...editableData.value }
+
+    if (payload.gender === '') {
+      delete payload.gender
+    }
+    if (payload.birthDate === '') {
+      delete payload.birthDate
+    }
+
+    const response = await client.put(`/users/${userId}`, payload)
     profile.value = response.data.user || response.data
     
     // Mettre à jour le store auth pour que le nom change partout (NavBar, etc.)
