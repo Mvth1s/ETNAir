@@ -1,0 +1,9 @@
+db/db_data/*
+!db/db_data/.gitkeep
+
+node_modules/
+
+.env
+k8s/secret-postgres.yaml
+ansible/velero-credentials
+frontend/etnair-app/.env.production
