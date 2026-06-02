@@ -93,11 +93,11 @@ const updateUser = async (req, res) => {
       : safeExistingUserType;
 
     const normalizedGender = req.body.hasOwnProperty('gender')
-      ? (validGenders.includes(gender) ? gender : null)
-      : safeExistingGender;
+      ? (gender === null ? null : validGenders.includes(gender) ? gender : existingUser.gender)
+      : existingUser.gender;
 
     const normalizedBirthDate = req.body.hasOwnProperty('birthDate')
-      ? (birthDate ? new Date(birthDate) : null)
+      ? (birthDate === '' ? existingUser.birthDate : (birthDate ? new Date(birthDate) : null))
       : existingUser.birthDate;
 
     const updatedUser = await prisma.user.update({

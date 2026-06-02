@@ -91,11 +91,7 @@
         </article>
         <article class="detail-card">
           <p class="label">Type de compte</p>
-          <select v-if="isEditing" v-model="editableData.userType" class="edit-input">
-            <option value="client">Client</option>
-            <option value="admin">Admin</option>
-          </select>
-          <p v-else class="value">{{ profileData.userType === 'admin' ? 'Hôte' : 'Client' }}</p>
+          <p class="value">{{ profileData.userType === 'admin' ? 'Hôte' : 'Client' }}</p>
         </article>
       </div>
     </section>
@@ -180,7 +176,6 @@ function startEditing() {
     lastName: profileData.value.lastName || '',
     email: profileData.value.email || '',
     phone: profileData.value.phone || '',
-    userType: profileData.value.userType || 'client',
     gender: profileData.value.gender || '',
     country: profileData.value.country || '',
     avatarUrl: profileData.value.avatarUrl || '',
@@ -197,7 +192,16 @@ async function saveProfile() {
   error.value = ''
 
   try {
-    const response = await client.put(`/users/${userId}`, editableData.value)
+    const payload = { ...editableData.value }
+
+    if (payload.gender === '') {
+      delete payload.gender
+    }
+    if (payload.birthDate === '') {
+      delete payload.birthDate
+    }
+
+    const response = await client.put(`/users/${userId}`, payload)
     profile.value = response.data.user || response.data
     
     // Mettre à jour le store auth pour que le nom change partout (NavBar, etc.)
