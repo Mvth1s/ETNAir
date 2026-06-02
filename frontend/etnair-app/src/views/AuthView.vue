@@ -146,14 +146,6 @@
             <div v-if="regErrors.password" class="error-message">{{ regErrors.password }}</div>
           </div>
 
-          <div class="form-group">
-            <label class="label">Type de compte</label>
-            <select v-model="reg.userType" class="input select-input">
-              <option value="client">Client</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-
           <button class="submit-btn" @click="handleRegister" :disabled="loading" :class="{ loading: loading }">
             <span v-if="loading" class="spinner"></span>
             <span v-if="loading">Création...</span>
@@ -192,7 +184,7 @@ const loginSuccess = ref(false)
 const sessionActive = ref(false)
 
 // Register form state
-const reg = ref({ firstName: '', lastName: '', email: '', phone: '', password: '', userType: 'client' })
+const reg = ref({ firstName: '', lastName: '', email: '', phone: '', password: '' })
 const regErrors = ref({ firstName: '', lastName: '', email: '', phone: '', password: '' })
 const registerError = ref('')
 const registerSuccess = ref(false)
@@ -313,7 +305,7 @@ async function handleRegister() {
       email: reg.value.email,
       phone: reg.value.phone,
       password: reg.value.password,
-      userType: reg.value.userType
+      userType: 'client'
     })
     
     await auth.register(
@@ -322,17 +314,16 @@ async function handleRegister() {
       reg.value.email,
       reg.value.phone,
       reg.value.password,
-      reg.value.userType
+      'client'
     )
+
+    await auth.login(reg.value.email, reg.value.password)
 
     registerSuccess.value = true
 
-    // Switch to login tab after 1.5s
     setTimeout(() => {
-      activeTab.value = 'login'
-      log.value.email = reg.value.email
-      reg.value = { firstName: '', lastName: '', email: '', phone: '', password: '', userType: 'client' }
-      registerSuccess.value = false
+      const redirect = route.query.redirect || '/home'
+      router.push(redirect)
     }, 1500)
   } catch (error) {
     console.error('Register error full:', JSON.stringify(error.response?.data, null, 2))
@@ -348,6 +339,7 @@ async function handleRegister() {
       const message = error.response?.data?.message || error.response?.data?.error || error.message || 'Erreur lors de l\'inscription'
       registerError.value = message
     }
+  } finally {
     loading.value = false
   }
 }
