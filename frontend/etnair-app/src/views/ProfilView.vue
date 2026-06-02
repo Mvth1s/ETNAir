@@ -70,7 +70,7 @@
             <option value="male">Homme</option>
             <option value="female">Femme</option>
             <option value="other">Autre</option>
-            <option value="not_specified">Non renseigné</option>
+            <option value="">Non renseigné</option>
           </select>
           <p v-else class="value">{{ displayGender }}</p>
         </article>
@@ -93,9 +93,9 @@
           <p class="label">Type de compte</p>
           <select v-if="isEditing" v-model="editableData.userType" class="edit-input">
             <option value="client">Client</option>
-            <option value="host">Hôte</option>
+            <option value="admin">Admin</option>
           </select>
-          <p v-else class="value">{{ profileData.userType === 'host' ? 'Hôte' : 'Client' }}</p>
+          <p v-else class="value">{{ profileData.userType === 'admin' ? 'Hôte' : 'Client' }}</p>
         </article>
       </div>
     </section>
@@ -181,7 +181,7 @@ function startEditing() {
     email: profileData.value.email || '',
     phone: profileData.value.phone || '',
     userType: profileData.value.userType || 'client',
-    gender: profileData.value.gender || 'not_specified',
+    gender: profileData.value.gender || '',
     country: profileData.value.country || '',
     avatarUrl: profileData.value.avatarUrl || '',
     birthDate: profileData.value.birthDate ? profileData.value.birthDate.split('T')[0] : ''

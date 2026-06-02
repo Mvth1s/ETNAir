@@ -77,17 +77,32 @@ const updateUser = async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
+    const validUserTypes = ['admin', 'client'];
+    const validGenders = ['male', 'female', 'other'];
+
+    const normalizedUserType = req.body.hasOwnProperty('userType')
+      ? (validUserTypes.includes(userType) ? userType : existingUser.userType)
+      : existingUser.userType;
+
+    const normalizedGender = req.body.hasOwnProperty('gender')
+      ? (validGenders.includes(gender) ? gender : null)
+      : existingUser.gender;
+
+    const normalizedBirthDate = req.body.hasOwnProperty('birthDate')
+      ? (birthDate ? new Date(birthDate) : null)
+      : existingUser.birthDate;
+
     const updatedUser = await prisma.user.update({
       where: { id },
       data: {
         firstName:  firstName  ?? existingUser.firstName,
         lastName:   lastName   ?? existingUser.lastName,
         email:      email      ?? existingUser.email,
-        userType:   userType   ?? existingUser.userType,
+        userType:   normalizedUserType,
         phone:      phone      ?? existingUser.phone,
         avatarUrl:  avatarUrl  ?? existingUser.avatarUrl,
-        birthDate:  birthDate  ? new Date(birthDate) : existingUser.birthDate,
-        gender:     gender     ?? existingUser.gender,
+        birthDate:  normalizedBirthDate,
+        gender:     normalizedGender,
         country:    country    ?? existingUser.country
       },
       select: {
