@@ -30,6 +30,14 @@
             <button class="ghost-button" type="button" @click="deleteBooking(booking)">
               Supprimer
             </button>
+            <button
+              v-if="canReviewBooking(booking)"
+              class="ghost-button"
+              type="button"
+              @click="openReviewPopup(booking)"
+            >
+              Laisser un avis
+            </button>
           </div>
         </article>
       </div>
@@ -82,6 +90,13 @@
         <p v-if="bookingStatus" class="status-message">{{ bookingStatus }}</p>
       </div>
     </section>
+
+  <ReviewPopup
+    v-if="reviewPopupBooking"
+    :booking="reviewPopupBooking"
+    @close="closeReviewPopup"
+    @created="handleReviewCreated"
+  />
 
     <section class="section-card">
       <div class="section-header">
@@ -232,6 +247,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import client from '../api/client'
 import { useAuthStore } from '../stores/auth'
+import ReviewPopup from '../components/ReviewPopup.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -256,7 +272,9 @@ const availabilityForms = ref({})
 
 const roomCurrentMonths = ref({})
 const selectedRoomAvailDay = ref({})
-
+const reviews = ref([])
+const reviewPopupBooking = ref(null)
+const reviewStatus = ref('')
 
 const weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
@@ -269,6 +287,25 @@ const ownerRooms = computed(() => {
 	const userId = authStore.user?.id
 	return rooms.value.filter((room) => Number(room.userId) === Number(userId))
 })
+
+function bookingHasReview(booking) {
+  return reviews.value.some((review) => Number(review.bookingId) === Number(booking.id))
+}
+
+function bookingIsPast(booking) {
+  if (!booking?.endDate) return false
+  const endDate = toLocalDate(new Date(booking.endDate))
+  const today = toLocalDate(new Date())
+  return endDate < today
+}
+
+function canReviewBooking(booking) {
+  return (
+    Number(booking.userId) === Number(authStore.user?.id) &&
+    bookingIsPast(booking) &&
+    !bookingHasReview(booking)
+  )
+}
 
 const formattedStart = computed(() => formatDate(bookingStart.value))
 const formattedEnd = computed(() => formatDate(bookingEnd.value))
@@ -447,13 +484,15 @@ async function fetchAllData() {
   roomsError.value = ''
 
   try {
-    const [bookingsRes, roomsRes] = await Promise.all([
+    const [bookingsRes, roomsRes, reviewsRes] = await Promise.all([
       client.get('/bookings'),
       client.get('/rooms'),
+      client.get('/reviews'),
     ])
 
     bookings.value = bookingsRes.data
     rooms.value = roomsRes.data
+    reviews.value = reviewsRes.data
 
     try {
       const availRes = await client.get('/availabilities')
@@ -633,6 +672,20 @@ function closeBookingEditor() {
 	bookingStart.value = null
 	bookingEnd.value = null
 	bookingAvailabilities.value = []
+}
+
+function openReviewPopup(booking) {
+  reviewPopupBooking.value = booking
+}
+
+function closeReviewPopup() {
+  reviewPopupBooking.value = null
+}
+
+function handleReviewCreated(review) {
+  if (review) {
+    reviews.value.push(review)
+  }
 }
 
 async function updateBookingDates() {
