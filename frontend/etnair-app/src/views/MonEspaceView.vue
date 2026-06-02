@@ -35,7 +35,7 @@
                 Modifier dates
               </button>
               <button class="ghost-button" type="button" @click="deleteBooking(booking)">
-                Supprimer
+                Annuler ma réservation
               </button>
             </div>
           </article>
@@ -137,8 +137,10 @@
 
       <div v-if="roomsLoading" class="status-box">Chargement des logements...</div>
       <div v-else-if="roomsError" class="status-box error">{{ roomsError }}</div>
-      <div v-else-if="ownerRooms.length === 0" class="status-box">Aucun logement publie.</div>
-      <div v-else class="rooms-grid">
+      <template v-else>
+        <div v-if="deleteRoomError" class="status-box error">{{ deleteRoomError }}</div>
+        <div v-if="ownerRooms.length === 0" class="status-box">Aucun logement publie.</div>
+        <div v-else class="rooms-grid">
         <article v-for="room in ownerRooms" :key="room.id" class="room-card">
 
           <div class="room-head">
@@ -264,6 +266,7 @@
 
         </article>
       </div>
+      </template>
     </section>
   </div>
 </template>
@@ -286,6 +289,7 @@ const bookingStatus = ref('')
 const rooms = ref([])
 const roomsLoading = ref(false)
 const roomsError = ref('')
+const deleteRoomError = ref('')
 const availabilities = ref([])
 
 const selectedBooking = ref(null)
@@ -799,11 +803,27 @@ async function createAvailability(roomId) {
 }
 
 async function deleteRoom(room) {
+	deleteRoomError.value = ''
+	const now = new Date()
+	const inOneMonth = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate())
+
+	const hasUpcomingBooking = bookings.value.some((b) => {
+		if (Number(b.roomId) !== Number(room.id)) return false
+		const start = new Date(b.startDate)
+		const end = new Date(b.endDate)
+		return start <= inOneMonth && end >= now
+	})
+
+	if (hasUpcomingBooking) {
+		deleteRoomError.value = 'Impossible de supprimer ce logement : une réservation est prévue dans moins d\'un mois.'
+		return
+	}
+
 	try {
 		await client.delete(`/rooms/${room.id}`)
 		await fetchAllData()
 	} catch (error) {
-		roomsError.value = 'Impossible de supprimer le logement.'
+		deleteRoomError.value = error?.response?.data?.error || 'Impossible de supprimer le logement.'
 	}
 }
 
