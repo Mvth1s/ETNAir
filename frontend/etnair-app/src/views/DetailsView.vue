@@ -2,9 +2,21 @@
   <div class="details-page">
     <section class="details-hero">
       <div class="hero-header">
-        <div>
+        <div class="header-left">
           <p class="eyebrow">Logement</p>
-          <h1>{{ room?.title || 'Chargement du logement...' }}</h1>
+          <div class="title-row">
+            <h1>{{ room?.title || 'Chargement du logement...' }}</h1>
+            <button 
+              class="favorite-btn" 
+              :class="{ 'is-favorite': isFavorite }"
+              @click="handleToggleFavorite"
+              title="Ajouter aux favoris"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+            </button>
+          </div>
           <p class="location-line">{{ cityDisplay }}, {{ countryDisplay }}</p>
         </div>
 
@@ -77,14 +89,30 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import client from '../api/client'
+import { useFavoritesStore } from '../stores/favorites'
 
 const route = useRoute()
 const router = useRouter()
+const favoritesStore = useFavoritesStore()
 
 const room = ref(null)
 const reviews = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
+
+const isFavorite = computed(() => {
+  if (!room.value?.id) return false
+  return favoritesStore.isFavorite(room.value.id)
+})
+
+async function handleToggleFavorite() {
+  if (!room.value?.id) return
+  try {
+    await favoritesStore.toggleFavorite(room.value.id, room.value)
+  } catch (err) {
+    console.error('Erreur lors du toggle des favoris', err)
+  }
+}
 
 const cityDisplay = computed(() => {
   if (room.value?.city) return room.value.city
@@ -162,6 +190,7 @@ async function fetchDetails() {
     const [roomResponse, reviewsResponse] = await Promise.all([
       client.get(`/rooms/${roomId}`),
       client.get('/reviews'),
+      favoritesStore.fetchFavorites() // Récupérer les favoris pour savoir si celui-ci y est
     ])
 
     room.value = roomResponse.data
@@ -217,6 +246,45 @@ h1 {
   margin: 0.3rem 0 0.5rem;
   color: #4c1d95;
 }
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.favorite-btn {
+  background: white;
+  border: 1px solid #e5e7eb;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #d1d5db;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.favorite-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.favorite-btn:hover {
+  transform: scale(1.1);
+  border-color: #fca5a5;
+  color: #fca5a5;
+}
+
+.favorite-btn.is-favorite {
+  color: #ef4444;
+  border-color: #fee2e2;
+  background-color: #fef2f2;
+}
+
 .details-main h2,
 .reviews-section h2 {
   color: #4c1d95;

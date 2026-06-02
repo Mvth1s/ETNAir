@@ -31,21 +31,21 @@
             <input v-model="searchCriteria.departure" type="date" />
           </label>
 
-          <label class="field">
-            <span class="field-label">Prix minimum</span>
-            <div class="range-control">
-              <input v-model.number="filters.minPrice" type="range" min="0" max="500" step="5" />
+          <div class="field full-width">
+            <span class="field-label">Gamme de prix</span>
+            <PriceRangeSlider 
+              v-model:modelMin="filters.minPrice" 
+              v-model:modelMax="filters.maxPrice" 
+              :min="0" 
+              :max="500" 
+              :step="5" 
+            />
+            <div class="price-display">
               <strong>{{ formatPrice(filters.minPrice) }}</strong>
-            </div>
-          </label>
-
-          <label class="field">
-            <span class="field-label">Prix maximum</span>
-            <div class="range-control">
-              <input v-model.number="filters.maxPrice" type="range" min="0" max="500" step="5" />
+              <span>-</span>
               <strong>{{ formatPrice(filters.maxPrice) }}</strong>
             </div>
-          </label>
+          </div>
 
           <button 
             type="button" 
@@ -127,6 +127,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import client from '../api/client'
 import RoomCard from '../components/RoomCard.vue'
+import PriceRangeSlider from '../components/PriceRangeSlider.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -455,6 +456,19 @@ function goHome() {
   font-size: 0.9rem;
   font-weight: 800;
   color: #111827;
+}
+
+.full-width {
+  grid-column: span 2;
+}
+
+.price-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #4b5563;
+  margin-top: -0.5rem;
 }
 
 .field input {
