@@ -17,33 +17,55 @@
       <div v-if="bookingsLoading" class="status-box">Chargement des reservations...</div>
       <div v-else-if="bookingsError" class="status-box error">{{ bookingsError }}</div>
       <div v-else-if="userBookings.length === 0" class="status-box">Aucune reservation pour le moment.</div>
-      <div v-else class="bookings-grid">
-        <article v-for="booking in userBookings" :key="booking.id" class="booking-card">
-          <div>
-            <h3>
-              <button class="booking-link-button" type="button" @click="goToRoomDetails(booking.room?.id)">
-                {{ booking.room?.title || 'Logement' }}
+      <div v-else class="bookings-columns">
+        <div class="bookings-col">
+          <h3 class="col-title">À venir</h3>
+          <div v-if="upcomingBookings.length === 0" class="muted">Aucune réservation à venir.</div>
+          <article v-for="booking in upcomingBookings" :key="booking.id" class="booking-card">
+            <div>
+              <h3>
+                <button class="booking-link-button" type="button" @click="goToRoomDetails(booking.room?.id)">
+                  {{ booking.room?.title || 'Logement' }}
+                </button>
+              </h3>
+              <p class="booking-dates">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</p>
+            </div>
+            <div class="booking-actions">
+              <button class="primary-button" type="button" @click="openBookingEditor(booking)">
+                Modifier dates
               </button>
-            </h3>
-            <p class="booking-dates">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</p>
-          </div>
-          <div class="booking-actions">
-            <button class="primary-button" type="button" @click="openBookingEditor(booking)">
-              Modifier dates
-            </button>
-            <button class="ghost-button" type="button" @click="deleteBooking(booking)">
-              Supprimer
-            </button>
-            <button
-              v-if="canReviewBooking(booking)"
-              class="ghost-button"
-              type="button"
-              @click="openReviewPopup(booking)"
-            >
-              Laisser un avis
-            </button>
-          </div>
-        </article>
+              <button class="ghost-button" type="button" @click="deleteBooking(booking)">
+                Annuler ma réservation
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="bookings-col bookings-col--past">
+          <h3 class="col-title">Passées</h3>
+          <div v-if="pastBookings.length === 0" class="muted">Aucune réservation passée.</div>
+          <article v-for="booking in pastBookings" :key="booking.id" class="booking-card booking-card--past">
+            <div>
+              <h3>
+                <button class="booking-link-button" type="button" @click="goToRoomDetails(booking.room?.id)">
+                  {{ booking.room?.title || 'Logement' }}
+                </button>
+              </h3>
+              <p class="booking-dates">{{ formatDate(booking.startDate) }} → {{ formatDate(booking.endDate) }}</p>
+            </div>
+            <div class="booking-actions">
+              <button
+                v-if="canReviewBooking(booking)"
+                class="review-button"
+                type="button"
+                @click="openReviewPopup(booking)"
+              >
+                ⭐ Laisser un avis
+              </button>
+              <span v-else-if="bookingHasReview(booking)" class="review-done">⭐ Avis déposé</span>
+            </div>
+          </article>
+        </div>
       </div>
 
       <div v-if="selectedBooking" class="booking-editor">
@@ -115,8 +137,10 @@
 
       <div v-if="roomsLoading" class="status-box">Chargement des logements...</div>
       <div v-else-if="roomsError" class="status-box error">{{ roomsError }}</div>
-      <div v-else-if="ownerRooms.length === 0" class="status-box">Aucun logement publie.</div>
-      <div v-else class="rooms-grid">
+      <template v-else>
+        <div v-if="deleteRoomError" class="status-box error">{{ deleteRoomError }}</div>
+        <div v-if="ownerRooms.length === 0" class="status-box">Aucun logement publie.</div>
+        <div v-else class="rooms-grid">
         <article v-for="room in ownerRooms" :key="room.id" class="room-card">
 
           <div class="room-head">
@@ -242,6 +266,7 @@
 
         </article>
       </div>
+      </template>
     </section>
   </div>
 </template>
@@ -264,6 +289,7 @@ const bookingStatus = ref('')
 const rooms = ref([])
 const roomsLoading = ref(false)
 const roomsError = ref('')
+const deleteRoomError = ref('')
 const availabilities = ref([])
 
 const selectedBooking = ref(null)
@@ -286,6 +312,16 @@ const userBookings = computed(() => {
 	const userId = authStore.user?.id
 	return bookings.value.filter((booking) => Number(booking.userId) === Number(userId))
 })
+
+const upcomingBookings = computed(() =>
+  userBookings.value.filter((b) => !bookingIsPast(b))
+    .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))
+)
+
+const pastBookings = computed(() =>
+  userBookings.value.filter((b) => bookingIsPast(b))
+    .sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+)
 
 const ownerRooms = computed(() => {
 	const userId = authStore.user?.id
@@ -767,11 +803,27 @@ async function createAvailability(roomId) {
 }
 
 async function deleteRoom(room) {
+	deleteRoomError.value = ''
+	const now = new Date()
+	const inOneMonth = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate())
+
+	const hasUpcomingBooking = bookings.value.some((b) => {
+		if (Number(b.roomId) !== Number(room.id)) return false
+		const start = new Date(b.startDate)
+		const end = new Date(b.endDate)
+		return start <= inOneMonth && end >= now
+	})
+
+	if (hasUpcomingBooking) {
+		deleteRoomError.value = 'Impossible de supprimer ce logement : une réservation est prévue dans moins d\'un mois.'
+		return
+	}
+
 	try {
 		await client.delete(`/rooms/${room.id}`)
 		await fetchAllData()
 	} catch (error) {
-		roomsError.value = 'Impossible de supprimer le logement.'
+		deleteRoomError.value = error?.response?.data?.error || 'Impossible de supprimer le logement.'
 	}
 }
 
@@ -894,11 +946,77 @@ h4 {
 	cursor: pointer;
 }
 
-.bookings-grid,
 .rooms-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 	gap: 1rem;
+}
+
+.bookings-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.bookings-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.bookings-col--past {
+  border-left: 2px solid #ede9fe;
+  padding-left: 1.5rem;
+}
+
+.col-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #7c3aed;
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+}
+
+.booking-card--past {
+  opacity: 0.75;
+  background: #f9fafb;
+  border-color: #e5e7eb;
+}
+
+.review-button {
+  background: #fef9c3;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.review-button:hover {
+  background: #fef08a;
+}
+
+.review-done {
+  font-size: 0.85rem;
+  color: #6b7280;
+  font-style: italic;
+}
+
+@media (max-width: 700px) {
+  .bookings-columns {
+    grid-template-columns: 1fr;
+  }
+  .bookings-col--past {
+    border-left: none;
+    border-top: 2px solid #ede9fe;
+    padding-left: 0;
+    padding-top: 1rem;
+  }
 }
 
 .booking-card,
