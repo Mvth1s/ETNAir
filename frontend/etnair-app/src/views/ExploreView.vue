@@ -11,10 +11,25 @@
 
       <form class="search-form" @submit.prevent="applyFilters">
         <div class="search-grid">
-          <label class="field">
+          <div class="field destination-field">
             <span class="field-label">Destination</span>
-            <input v-model.trim="searchCriteria.destination" type="text" placeholder="Ville, quartier ou adresse" />
-          </label>
+            <input 
+              v-model.trim="searchCriteria.destination" 
+              type="text" 
+              placeholder="Ville, quartier ou adresse"
+              @focus="showSuggestions = true"
+              @blur="setTimeout(() => showSuggestions = false, 200)"
+            />
+            <ul v-if="showSuggestions && filteredCities.length > 0" class="suggestions-list">
+              <li 
+                v-for="city in filteredCities" 
+                :key="city" 
+                @click="selectCity(city)"
+              >
+                {{ city }}
+              </li>
+            </ul>
+          </div>
 
           <label class="field">
             <span class="field-label">Voyageurs</span>
@@ -31,21 +46,21 @@
             <input v-model="searchCriteria.departure" type="date" />
           </label>
 
-          <label class="field">
-            <span class="field-label">Prix minimum</span>
-            <div class="range-control">
-              <input v-model.number="filters.minPrice" type="range" min="0" max="500" step="5" />
+          <div class="field full-width">
+            <span class="field-label">Gamme de prix</span>
+            <PriceRangeSlider 
+              v-model:modelMin="filters.minPrice" 
+              v-model:modelMax="filters.maxPrice" 
+              :min="0" 
+              :max="500" 
+              :step="5" 
+            />
+            <div class="price-display">
               <strong>{{ formatPrice(filters.minPrice) }}</strong>
-            </div>
-          </label>
-
-          <label class="field">
-            <span class="field-label">Prix maximum</span>
-            <div class="range-control">
-              <input v-model.number="filters.maxPrice" type="range" min="0" max="500" step="5" />
+              <span>-</span>
               <strong>{{ formatPrice(filters.maxPrice) }}</strong>
             </div>
-          </label>
+          </div>
 
           <button 
             type="button" 
@@ -123,10 +138,11 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import client from '../api/client'
 import RoomCard from '../components/RoomCard.vue'
+import PriceRangeSlider from '../components/PriceRangeSlider.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,12 +155,45 @@ const itemsPerPage = 9
 const sortByRateEnabled = ref(false)
 const sortByPriceEnabled = ref(false)
 
+const showSuggestions = ref(false)
+
 const searchCriteria = ref({
   destination: '',
   arrival: '',
   departure: '',
   guests: 1,
 })
+
+const allAvailableRooms = ref([])
+
+const availableCities = computed(() => {
+  const cities = allAvailableRooms.value.map(r => r.city).filter(Boolean)
+  return [...new Set(cities)].sort()
+})
+
+async function fetchAllCities() {
+  if (allAvailableRooms.value.length > 0) return
+  try {
+    const res = await client.get('/rooms')
+    allAvailableRooms.value = res.data
+  } catch {
+    // silencieux, les suggestions ne sont pas critiques
+  }
+}
+
+const filteredCities = computed(() => {
+  const query = searchCriteria.value.destination.toLowerCase().trim()
+  if (!query) return []
+  return availableCities.value.filter(city => 
+    city.toLowerCase().startsWith(query)
+  )
+})
+
+function selectCity(city) {
+  searchCriteria.value.destination = city
+  showSuggestions.value = false
+  applyFilters()
+}
 
 const filters = ref({
   minPrice: 0,
@@ -368,6 +417,7 @@ async function fetchRooms() {
 onMounted(() => {
   syncSearchCriteriaFromQuery()
   syncFiltersFromQuery()
+  fetchAllCities()
   fetchRooms()
 })
 
@@ -457,6 +507,19 @@ function goHome() {
   color: #111827;
 }
 
+.full-width {
+  grid-column: span 2;
+}
+
+.price-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #4b5563;
+  margin-top: -0.5rem;
+}
+
 .field input {
   width: 100%;
   padding: 0.8rem 0.9rem;
@@ -465,6 +528,39 @@ function goHome() {
   background: #fff;
   font-size: 0.95rem;
   color: #111827;
+}
+
+.destination-field {
+  position: relative;
+}
+
+.suggestions-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  margin-top: 4px;
+  padding: 0.5rem 0;
+  list-style: none;
+  z-index: 100;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.suggestions-list li {
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  font-size: 0.9rem;
+}
+
+.suggestions-list li:hover {
+  background: #f3f4f6;
+  color: #7c3aed;
 }
 
 .hero-actions {

@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     host: '0.0.0.0',
+    port: 8080,
     hmr: {
       host: '172.16.248.210'
     }
