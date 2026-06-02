@@ -12,6 +12,7 @@ app.use(express.json());
 const allowedOrigins = [
   "http://localhost:5173",
   "http://172.16.248.210:5173",
+  "http://172.16.248.210:8080",
   "http://172.16.248.60:5173",
   "http://172.25.152.49:5173"
 ];
