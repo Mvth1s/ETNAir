@@ -148,12 +148,12 @@ function seededShuffle(list, seed) {
 
 const photos = computed(() => {
   const items = [
-    { label: 'Cuisine', query: 'kitchen,apartment' },
-    { label: 'Salle de bain', query: 'bathroom,apartment' },
-    { label: 'Salon', query: 'living-room,apartment' },
-    { label: 'Chambre', query: 'bedroom,apartment' },
-    { label: 'Salle a manger', query: 'dining-room,apartment' },
-    { label: 'Balcon', query: 'balcony,apartment' },
+    { label: 'Cuisine', query: 'kitchen' },
+    { label: 'Salle de bain', query: 'bathroom' },
+    { label: 'Salon', query: 'livingroom' },
+    { label: 'Chambre', query: 'bedroom' },
+    { label: 'Salle a manger', query: 'diningroom' },
+    { label: 'Balcon', query: 'balcony' },
   ]
 
   const seed = Number(room.value?.id) || 1
