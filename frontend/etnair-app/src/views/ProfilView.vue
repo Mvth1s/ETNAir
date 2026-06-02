@@ -60,7 +60,7 @@
           <p v-else class="value">{{ profileData.lastName || '-' }}</p>
         </article>
         <article class="detail-card">
-          <p class="label">Date de naissance</p>
+          <p class="label">Âge</p>
           <input v-if="isEditing" v-model="editableData.birthDate" type="date" class="edit-input" />
           <p v-else class="value">{{ displayAge }}</p>
         </article>
@@ -70,7 +70,7 @@
             <option value="male">Homme</option>
             <option value="female">Femme</option>
             <option value="other">Autre</option>
-            <option value="">Non renseigné</option>
+            <option :value="null">Non renseigné</option>
           </select>
           <p v-else class="value">{{ displayGender }}</p>
         </article>

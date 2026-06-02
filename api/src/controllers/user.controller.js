@@ -80,13 +80,21 @@ const updateUser = async (req, res) => {
     const validUserTypes = ['admin', 'client'];
     const validGenders = ['male', 'female', 'other'];
 
+    const safeExistingUserType = validUserTypes.includes(existingUser.userType)
+      ? existingUser.userType
+      : 'client';
+
+    const safeExistingGender = validGenders.includes(existingUser.gender)
+      ? existingUser.gender
+      : null;
+
     const normalizedUserType = req.body.hasOwnProperty('userType')
-      ? (validUserTypes.includes(userType) ? userType : existingUser.userType)
-      : existingUser.userType;
+      ? (validUserTypes.includes(userType) ? userType : safeExistingUserType)
+      : safeExistingUserType;
 
     const normalizedGender = req.body.hasOwnProperty('gender')
       ? (validGenders.includes(gender) ? gender : null)
-      : existingUser.gender;
+      : safeExistingGender;
 
     const normalizedBirthDate = req.body.hasOwnProperty('birthDate')
       ? (birthDate ? new Date(birthDate) : null)
