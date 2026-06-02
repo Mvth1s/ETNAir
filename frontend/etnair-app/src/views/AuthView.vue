@@ -317,14 +317,13 @@ async function handleRegister() {
       'client'
     )
 
+    await auth.login(reg.value.email, reg.value.password)
+
     registerSuccess.value = true
 
-    // Switch to login tab after 1.5s
     setTimeout(() => {
-      activeTab.value = 'login'
-      log.value.email = reg.value.email
-      reg.value = { firstName: '', lastName: '', email: '', phone: '', password: '' }
-      registerSuccess.value = false
+      const redirect = route.query.redirect || '/home'
+      router.push(redirect)
     }, 1500)
   } catch (error) {
     console.error('Register error full:', JSON.stringify(error.response?.data, null, 2))
@@ -340,6 +339,7 @@ async function handleRegister() {
       const message = error.response?.data?.message || error.response?.data?.error || error.message || 'Erreur lors de l\'inscription'
       registerError.value = message
     }
+  } finally {
     loading.value = false
   }
 }
