@@ -6,8 +6,8 @@
           <p class="eyebrow">Logement</p>
           <div class="title-row">
             <h1>{{ room?.title || 'Chargement du logement...' }}</h1>
-            <button 
-              class="favorite-btn" 
+            <button
+              class="favorite-btn"
               :class="{ 'is-favorite': isFavorite }"
               @click="handleToggleFavorite"
               title="Ajouter aux favoris"
@@ -34,9 +34,10 @@
       </div>
 
       <div class="photo-grid">
-        <div v-for="photo in photos" :key="photo.label" class="photo-tile">
-          <img :src="photo.url" :alt="photo.label" loading="lazy" referrerpolicy="no-referrer" />
+        <div v-for="(photo, i) in photos" :key="photo.label" class="photo-tile" :style="`--i:${i}`">
+          <img :src="photo.url" :alt="photo.label" loading="lazy" />
           <span class="photo-label">{{ photo.label }}</span>
+          <div class="photo-shine"></div>
         </div>
       </div>
     </section>
@@ -44,13 +45,13 @@
     <section class="details-content">
       <div class="details-main">
         <h2>A propos</h2>
-        <p>{{ room?.description || 'Aucune description disponible pour ce logement.' }}</p>
+        <p class="details-description">{{ room?.description || 'Aucune description disponible pour ce logement.' }}</p>
         <div class="feature-row">
-          <div>
+          <div class="feature-item">
             <p class="feature-label">Adresse</p>
             <p class="feature-value">{{ room?.address || 'Adresse a confirmer' }}</p>
           </div>
-          <div>
+          <div class="feature-item">
             <p class="feature-label">Ville</p>
             <p class="feature-value">{{ cityDisplay }}</p>
           </div>
@@ -58,10 +59,14 @@
       </div>
 
       <aside class="details-card">
+        <div class="card-glow"></div>
         <p class="card-eyebrow">Tarif</p>
         <p class="card-price">{{ formatPrice(room?.price) }}</p>
         <p class="card-caption">par nuit, hors frais de service</p>
-        <button class="primary-button" type="button" @click="goToReservation">Reserver</button>
+        <button class="primary-button" type="button" @click="goToReservation">
+          <span class="btn-text">Reserver</span>
+          <span class="btn-arrow">→</span>
+        </button>
       </aside>
     </section>
 
@@ -71,11 +76,14 @@
         <p class="section-subtitle">{{ reviews.length }} avis verifie{{ reviews.length > 1 ? 's' : '' }}</p>
       </div>
 
-      <div v-if="loading" class="status-box">Chargement des avis...</div>
+      <div v-if="loading" class="status-box">
+        <span class="loading-dots"><span></span><span></span><span></span></span>
+        Chargement des avis...
+      </div>
       <div v-else-if="errorMessage" class="status-box error">{{ errorMessage }}</div>
       <div v-else-if="reviews.length === 0" class="status-box">Aucun avis pour le moment.</div>
       <div v-else class="reviews-grid">
-        <article v-for="review in reviews" :key="review.id" class="review-card">
+        <article v-for="(review, i) in reviews" :key="review.id" class="review-card" :style="`--i:${i}`">
           <div class="review-top">
             <span class="review-rate">⭐ {{ review.rate }}</span>
             <span class="review-author">{{ review.user?.name || 'Voyageur' }}</span>
@@ -134,7 +142,6 @@ const averageRate = computed(() => {
 function seededShuffle(list, seed) {
   const result = [...list]
   let value = seed || 1
-
   for (let i = result.length - 1; i > 0; i -= 1) {
     value ^= value << 13
     value ^= value >>> 17
@@ -142,34 +149,28 @@ function seededShuffle(list, seed) {
     const j = Math.abs(value) % (i + 1)
     ;[result[i], result[j]] = [result[j], result[i]]
   }
-
   return result
 }
 
 const photos = computed(() => {
   const items = [
-    { label: 'Cuisine', query: 'kitchen' },
-    { label: 'Salle de bain', query: 'bathroom' },
-    { label: 'Salon', query: 'livingroom' },
-    { label: 'Chambre', query: 'bedroom' },
-    { label: 'Salle a manger', query: 'diningroom' },
-    { label: 'Balcon', query: 'balcony' },
+    { label: 'Cuisine',        query: 'kitchen' },
+    { label: 'Salle de bain',  query: 'bathroom' },
+    { label: 'Salon',          query: 'living-room' },
+    { label: 'Chambre',        query: 'bedroom' },
+    { label: 'Salle a manger', query: 'dining-room' },
+    { label: 'Balcon',         query: 'balcony' },
   ]
-
   const seed = Number(room.value?.id) || 1
   const selected = seededShuffle(items, seed).slice(0, 4)
-
-  return selected.map((item, index) => ({
+  return selected.map((item) => ({
     label: item.label,
-    url: `https://loremflickr.com/1600/900/${item.query}?lock=${seed + index}`,
+    url: `https://picsum.photos/seed/${item.query}-${seed}/1600/900`,
   }))
 })
 
 function formatPrice(value) {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(Number(value || 0))
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
 }
 
 function goToReservation() {
@@ -180,21 +181,15 @@ function goToReservation() {
 
 async function fetchDetails() {
   const roomId = Number(route.params.id)
-  if (!roomId) {
-    errorMessage.value = 'Identifiant du logement invalide.'
-    return
-  }
-
+  if (!roomId) { errorMessage.value = 'Identifiant du logement invalide.'; return }
   loading.value = true
   errorMessage.value = ''
-
   try {
     const [roomResponse, reviewsResponse] = await Promise.all([
       client.get(`/rooms/${roomId}`),
       client.get('/reviews'),
-      favoritesStore.fetchFavorites() // Récupérer les favoris pour savoir si celui-ci y est
+      favoritesStore.fetchFavorites(),
     ])
-
     room.value = roomResponse.data
     reviews.value = reviewsResponse.data.filter((review) => review.roomId === roomId)
   } catch (error) {
@@ -209,6 +204,50 @@ watch(() => route.params.id, fetchDetails)
 </script>
 
 <style scoped>
+/* ─── KEYFRAMES ──────────────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-14px); }
+}
+
+@keyframes shimmer-shine {
+  0%   { transform: translateX(-100%) skewX(-15deg); }
+  100% { transform: translateX(300%)  skewX(-15deg); }
+}
+
+@keyframes heart-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.4); }
+  70%  { transform: scale(0.88); }
+  100% { transform: scale(1); }
+}
+
+@keyframes loading-bounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+  40%           { transform: scale(1);   opacity: 1; }
+}
+
+@keyframes review-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+@keyframes slide-right {
+  from { transform: translateX(-8px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+/* ─── PAGE ───────────────────────────────────────────────────────────────── */
 .details-page {
   background: #f8f7fb;
   color: #111827;
@@ -218,6 +257,7 @@ watch(() => route.params.id, fetchDetails)
   gap: 2.5rem;
 }
 
+/* ─── HERO ───────────────────────────────────────────────────────────────── */
 .details-hero {
   max-width: 1100px;
   margin: 0 auto;
@@ -225,6 +265,7 @@ watch(() => route.params.id, fetchDetails)
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  animation: fadeIn 0.5s ease both;
 }
 
 .hero-header {
@@ -241,12 +282,14 @@ watch(() => route.params.id, fetchDetails)
   letter-spacing: 0.2em;
   color: #7c3aed;
   font-weight: 600;
+  animation: slide-right 0.5s 0.1s ease both;
 }
 
 h1 {
   font-size: 2.2rem;
   margin: 0.3rem 0 0.5rem;
   color: #4c1d95;
+  animation: fadeUp 0.5s 0.2s ease both;
 }
 
 .title-row {
@@ -255,6 +298,7 @@ h1 {
   gap: 1rem;
 }
 
+/* ─── FAVORITE BUTTON ────────────────────────────────────────────────────── */
 .favorite-btn {
   background: white;
   border: 1px solid #e5e7eb;
@@ -266,19 +310,23 @@ h1 {
   justify-content: center;
   cursor: pointer;
   color: #d1d5db;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: border-color 0.2s ease, background 0.2s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
 .favorite-btn svg {
   width: 20px;
   height: 20px;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .favorite-btn:hover {
-  transform: scale(1.1);
   border-color: #fca5a5;
   color: #fca5a5;
+}
+
+.favorite-btn:hover svg {
+  transform: scale(1.2);
 }
 
 .favorite-btn.is-favorite {
@@ -287,39 +335,57 @@ h1 {
   background-color: #fef2f2;
 }
 
-.details-main h2,
-.reviews-section h2 {
-  color: #4c1d95;
+.favorite-btn.is-favorite svg {
+  animation: heart-pop 0.4s ease;
 }
 
 .location-line {
   color: #6b7280;
   font-size: 1rem;
+  animation: fadeUp 0.5s 0.3s ease both;
 }
 
+/* ─── PRICE CHIP ─────────────────────────────────────────────────────────── */
 .price-chip {
-  background: #4c1d95;
+  background: linear-gradient(135deg, #4c1d95, #6d28d9);
   color: #ffffff;
   padding: 0.85rem 1.4rem;
   border-radius: 999px;
   font-weight: 700;
+  box-shadow: 0 8px 24px rgba(76, 29, 149, 0.3);
+  animation: fadeUp 0.5s 0.25s ease both;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
 }
 
+.price-chip:hover {
+  transform: scale(1.05);
+  box-shadow: 0 12px 32px rgba(76, 29, 149, 0.38);
+}
+
+/* ─── META ROW ───────────────────────────────────────────────────────────── */
 .meta-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   color: #4b5563;
   font-weight: 600;
+  animation: fadeUp 0.5s 0.35s ease both;
 }
 
 .rating-chip {
   background: #ffffff;
   padding: 0.4rem 0.8rem;
   border-radius: 999px;
-  box-shadow: 0 10px 18px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.rating-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+/* ─── PHOTO GRID ─────────────────────────────────────────────────────────── */
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -332,6 +398,8 @@ h1 {
   overflow: hidden;
   min-height: 200px;
   background: #e5e7eb;
+  animation: fadeUp 0.5s calc(0.4s + var(--i, 0) * 0.1s) ease both;
+  cursor: pointer;
 }
 
 .photo-tile img {
@@ -339,6 +407,29 @@ h1 {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.photo-tile:hover img {
+  transform: scale(1.06);
+}
+
+/* shimmer sweep on hover */
+.photo-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.18) 50%,
+    transparent 60%
+  );
+  transform: translateX(-100%) skewX(-15deg);
+  pointer-events: none;
+}
+
+.photo-tile:hover .photo-shine {
+  animation: shimmer-shine 0.6s ease forwards;
 }
 
 .photo-label {
@@ -350,8 +441,15 @@ h1 {
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
   font-size: 0.8rem;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s ease;
 }
 
+.photo-tile:hover .photo-label {
+  background: rgba(124, 58, 237, 0.85);
+}
+
+/* ─── DETAILS CONTENT ────────────────────────────────────────────────────── */
 .details-content {
   max-width: 1100px;
   margin: 0 auto;
@@ -366,10 +464,40 @@ h1 {
   border-radius: 20px;
   padding: 1.8rem;
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  animation: fadeUp 0.5s 0.5s ease both;
+  transition: box-shadow 0.3s ease;
 }
 
-.details-main h2 {
+.details-main:hover {
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12);
+}
+
+.details-description {
+  font-size: 1.8rem;
+  line-height: 1.6;
+  margin: 0.1rem 0 2rem;
+  color: #374151;
+}
+
+.details-main h2,
+.reviews-section h2 {
+  color: #4c1d95;
+  position: relative;
+  display: inline-block;
   margin-top: 0;
+  margin-bottom: 2rem;
+}
+
+.details-main h2::after,
+.reviews-section h2::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 2.5rem;
+  height: 3px;
+  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  border-radius: 2px;
 }
 
 .feature-row {
@@ -377,6 +505,19 @@ h1 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 1rem;
+}
+
+.feature-item {
+  background: #f8f7fb;
+  border-radius: 12px;
+  padding: 1rem;
+  border: 1px solid #f0ebff;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.feature-item:hover {
+  border-color: #c4b5fd;
+  transform: translateY(-2px);
 }
 
 .feature-label {
@@ -392,6 +533,7 @@ h1 {
   color: #111827;
 }
 
+/* ─── DETAILS CARD ───────────────────────────────────────────────────────── */
 .details-card {
   background: #ffffff;
   border-radius: 20px;
@@ -401,6 +543,27 @@ h1 {
   flex-direction: column;
   gap: 0.8rem;
   align-self: start;
+  position: relative;
+  overflow: hidden;
+  animation: fadeUp 0.5s 0.55s ease both;
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.details-card:hover {
+  box-shadow: 0 20px 46px rgba(124, 58, 237, 0.14);
+  transform: translateY(-2px);
+}
+
+.card-glow {
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.15), transparent 70%);
+  top: -60px;
+  right: -40px;
+  border-radius: 50%;
+  animation: float 5s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .card-eyebrow {
@@ -409,35 +572,81 @@ h1 {
   color: #7c3aed;
   font-size: 0.7rem;
   font-weight: 700;
+  position: relative;
+  z-index: 1;
 }
 
 .card-price {
   font-size: 2rem;
   font-weight: 800;
   margin: 0;
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, #4c1d95, #7c3aed);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .card-caption {
   color: #6b7280;
   font-size: 0.9rem;
+  position: relative;
+  z-index: 1;
 }
 
+/* ─── PRIMARY BUTTON ─────────────────────────────────────────────────────── */
 .primary-button {
-  background: #7c3aed;
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
   color: #ffffff;
   border: none;
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1rem;
   border-radius: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.primary-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.18) 50%, transparent 60%);
+  background-size: 200% 100%;
+  background-position: 200% center;
+  transition: background-position 0.5s ease;
+}
+
+.primary-button:hover::before {
+  background-position: -200% center;
 }
 
 .primary-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(124, 58, 237, 0.3);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 14px 28px rgba(124, 58, 237, 0.32);
 }
 
+.primary-button:active {
+  transform: scale(0.98);
+}
+
+.btn-arrow {
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+
+.primary-button:hover .btn-arrow {
+  transform: translateX(4px);
+}
+
+/* ─── REVIEWS ────────────────────────────────────────────────────────────── */
 .reviews-section {
   max-width: 1100px;
   margin: 0 auto;
@@ -445,6 +654,7 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  animation: fadeUp 0.5s 0.6s ease both;
 }
 
 .section-header {
@@ -462,13 +672,31 @@ h1 {
 .status-box {
   background: #ffffff;
   border-radius: 16px;
-  padding: 1rem 1.2rem;
+  padding: 1.2rem;
   box-shadow: 0 10px 18px rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
-.status-box.error {
-  color: #b91c1c;
+.status-box.error { color: #b91c1c; }
+
+/* loading dots */
+.loading-dots {
+  display: inline-flex;
+  gap: 4px;
 }
+
+.loading-dots span {
+  width: 7px;
+  height: 7px;
+  background: #7c3aed;
+  border-radius: 50%;
+  animation: loading-bounce 1.2s ease infinite;
+}
+
+.loading-dots span:nth-child(2) { animation-delay: 0.16s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.32s; }
 
 .reviews-grid {
   display: grid;
@@ -481,6 +709,15 @@ h1 {
   border-radius: 16px;
   padding: 1.2rem;
   box-shadow: 0 10px 18px rgba(15, 23, 42, 0.06);
+  border: 1px solid transparent;
+  animation: review-in 0.4s calc(var(--i, 0) * 0.08s) ease both;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.review-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 18px 36px rgba(124, 58, 237, 0.1);
+  border-color: #ede9fe;
 }
 
 .review-top {
@@ -490,9 +727,7 @@ h1 {
   margin-bottom: 0.6rem;
 }
 
-.review-rate {
-  color: #111827;
-}
+.review-rate { color: #111827; }
 
 .review-author {
   color: #6b7280;
@@ -504,6 +739,7 @@ h1 {
   line-height: 1.5;
 }
 
+/* ─── RESPONSIVE ─────────────────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .details-content {
     grid-template-columns: 1fr;

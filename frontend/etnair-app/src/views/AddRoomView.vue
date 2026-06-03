@@ -5,7 +5,10 @@
       <div class="page-header">
         <p class="eyebrow">Hôte</p>
         <h1>Créer une annonce</h1>
-        <p class="subtitle">Renseignez les informations de votre logement</p>
+        <div class="host-tip">
+          <span class="tip-icon">✨</span>
+          <span class="tip-text">Quelques minutes suffisent pour publier votre logement.</span>
+        </div>
       </div>
 
       <div v-if="globalError" class="error-banner">{{ globalError }}</div>
@@ -65,7 +68,7 @@
           </div>
 
           <div class="form-group">
-            <label class="label">Adresse</label>
+            <label class="label">Adresse <span class="required">*</span></label>
             <input
               v-model="form.address"
               type="text"
@@ -302,6 +305,32 @@ h1 {
   border-radius: 14px;
   font-size: 14px;
   border: 1px solid #fecaca;
+}
+
+.host-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: fit-content;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  border: 1px solid rgba(124, 58, 237, 0.15);
+  color: #5b21b6;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-top: 0.5rem;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.08);
+  animation: slide-right 0.6s 0.3s ease both;
+}
+
+.tip-icon {
+  font-size: 1rem;
+  filter: drop-shadow(0 0 8px rgba(124, 58, 237, 0.3));
+}
+
+.tip-text {
+  letter-spacing: -0.01em;
 }
 
 .success-container {

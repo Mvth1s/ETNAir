@@ -2,9 +2,11 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
-        <div class="brand-badge">⌂</div>
+        <div class="brand-badge">
+          <img src="../assets/logo.png" alt="Logo" class="footer-logo-img" />
+        </div>
         <div>
-          <p class="brand-name">ETNA Air</p>
+          <p class="brand-name">ETNAIR</p>
         </div>
       </div>
 
@@ -30,7 +32,7 @@
     </div>
 
     <div class="footer-bottom">
-      <span>© {{ year }} ETNA Air</span>
+      <span>© {{ year }} ETNAIR</span>
       <span>Tous droits réservés</span>
     </div>
   </footer>
@@ -74,11 +76,20 @@ const year = new Date().getFullYear()
   place-items: center;
   font-size: 1.1rem;
   font-weight: 700;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.2);
+}
+
+.footer-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.1);
 }
 
 .brand-name {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
   color: #111827;
 }
 
