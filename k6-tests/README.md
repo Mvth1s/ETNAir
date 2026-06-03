@@ -1,7 +1,7 @@
 # Tests de charge — k6
 
 ## Prérequis
-- k6 installé sur la VM ([installation](https://k6.io/docs/getting-started/installation/))
+- k6 **v2.0.0** installé ([installation](https://grafana.com/docs/k6/latest/set-up/install-k6/))
 - API accessible sur `localhost:3000`
 
 ## Lancer le test
@@ -27,5 +27,12 @@ k6 run k6-tests/load-test.js
 
 ## HPA (Horizontal Pod Autoscaler)
 - Fichier : `k8s/api-hpa.yaml`
-- Scale up si CPU > 50%
+- Scale up si CPU > 50 % ou mémoire > 70 %
 - Min replicas : 1 / Max replicas : 5
+
+Pour observer l'autoscaling pendant un test :
+```bash
+kubectl get hpa api-hpa -w
+```
+
+Documentation complète : [`docs/LOAD_TESTING.md`](../docs/LOAD_TESTING.md)

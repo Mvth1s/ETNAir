@@ -11,4 +11,10 @@ export default defineConfig({
       host: '172.16.248.210'
     }
   }
+  ,
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./tests/setupTests.js']
+  }
 })

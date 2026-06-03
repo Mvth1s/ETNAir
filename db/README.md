@@ -1,4 +1,34 @@
-# Modifier la structure de la base de données
+# Base de données — ETNAir
+
+## Ressources
+
+| Fichier | Description |
+|---|---|
+| `db/ETNAir_db.pdf` | Schéma entité-relation visuel |
+| `db/init/ETNAir_db.sql` | Script SQL d'initialisation (exécuté au premier démarrage du conteneur) |
+| `etnair_dump.sql` (racine) | Dump complet de la base de données |
+
+## Restaurer un dump
+
+```bash
+# Via Docker Compose (conteneur en cours d'exécution)
+docker compose exec -T db psql -U <POSTGRES_USER> -d <POSTGRES_DB> < etnair_dump.sql
+
+# Directement avec psql
+psql -h localhost -p 5432 -U <POSTGRES_USER> -d <POSTGRES_DB> < etnair_dump.sql
+```
+
+## Connexion pgAdmin
+
+pgAdmin est disponible sur `http://localhost:5050`. Pour se connecter à la base :
+
+- **Host** : `db` (nom du service Docker Compose)
+- **Port** : `5432`
+- **Username** / **Password** / **Database** : valeurs de `.env`
+
+---
+
+## Modifier la structure de la base de données
 
 Ce document liste tous les fichiers à modifier lorsque vous souhaitez changer la structure de la base de données (ajouter/supprimer une table, une colonne, une relation, etc.).
 
@@ -53,7 +83,7 @@ model User {
 
 ---
 
-### 4. `api/src/controller/controller_correspondant.js`
+### 4. `api/src/controllers/controller_correspondant.js`
 
 Le contrôleur qui gère la logique métier pour la ressource modifiée.
 
@@ -105,12 +135,9 @@ app.use('/api/newresource', newResourceRouter);
 
 ---
 
-### 7. `api/postman/ETNAir_API.postman_collection.json`
+### 7. Swagger / tests API
 
-La collection Postman pour tester l'API.
-
-- Ajouter ou mettre à jour les requêtes pour refléter les nouveaux endpoints ou les nouveaux champs dans les body/réponses.
-- Mettre à jour les exemples de réponse si la structure des données retournées change.
+La documentation interactive Swagger (`http://localhost:3000/docs`) est générée automatiquement depuis les annotations dans `api/src/routes/*.js`. Mettre à jour les annotations `@openapi` dans le fichier de routes correspondant si la structure des données change.
 
 ---
 
@@ -121,7 +148,6 @@ La collection Postman pour tester l'API.
 | `db/ETNAir_db.pdf` | Toujours (référence visuelle) |
 | `db/init/ETNAir_db.sql` | Toujours (structure SQL) |
 | `api/prisma/schema.prisma` | Toujours (modèle Prisma) |
-| `api/src/controller/controller_correspondant.js` | Si la logique métier change |
+| `api/src/controllers/controller_correspondant.js` | Si la logique métier change |
 | `api/src/routes/route_correspondant.js` | Si des routes changent |
 | `api/server.js` | Seulement si une nouvelle ressource est ajoutée |
-| `api/postman/ETNAir_API.postman_collection.json` | Toujours (tests API) |
