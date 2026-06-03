@@ -4,8 +4,8 @@ stages:
   - deploy
 
 variables:
-  API_IMAGE: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-api
-  FRONTEND_IMAGE: rendu-git.etna-alternance.net:5040/module-10351/activity-55457/group-1076294/etnair-frontend
+  API_IMAGE: docker.io/mvth1s/etnair-api
+  FRONTEND_IMAGE: docker.io/mvth1s/etnair-frontend
 
 test:
   stage: test
@@ -25,7 +25,7 @@ build-api:
     - main
     - dev
   script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD rendu-git.etna-alternance.net:5040
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
     - docker build -t $API_IMAGE:$CI_COMMIT_SHORT_SHA -t $API_IMAGE:latest ./api
     - docker push $API_IMAGE:$CI_COMMIT_SHORT_SHA
     - docker push $API_IMAGE:latest
@@ -40,9 +40,9 @@ build-frontend:
     - dev
   script:
     - |
-      if [ -d "./frontend" ]; then
-        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD rendu-git.etna-alternance.net:5040
-        docker build -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -t $FRONTEND_IMAGE:latest ./frontend
+      if [ -d "./frontend/etnair-app" ]; then
+        echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+        docker build -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -t $FRONTEND_IMAGE:latest ./frontend/etnair-app
         docker push $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
         docker push $FRONTEND_IMAGE:latest
       else
