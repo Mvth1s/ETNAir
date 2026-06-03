@@ -18,7 +18,7 @@
               <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 12 2a1.5 1.5 0 0 0-1.5 1.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" />
             </svg>
           </div>
-          <div class="brand-text">ETNA Air</div>
+          <div class="brand-text">ETNAIR</div>
         </div>
 
         <h1 class="title">Bienvenue !</h1>
@@ -103,7 +103,7 @@
       <!-- REGISTER TAB -->
       <div v-if="activeTab === 'register'" class="card">
         <h1 class="title">Créer un compte</h1>
-        <p class="subtitle">Rejoignez ETNA Air dès aujourd'hui</p>
+        <p class="subtitle">Rejoignez ETNAIR dès aujourd'hui</p>
 
         <div v-if="registerError" class="error-banner">{{ registerError }}</div>
 

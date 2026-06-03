@@ -29,7 +29,7 @@ spec:
       containers:
       - name: frontend
         image: mvth1s/etnair-frontend:latest
-        imagePullPolicy: IfNotPresent
+        imagePullPolicy: Always
         ports:
         - containerPort: 80
           name: http

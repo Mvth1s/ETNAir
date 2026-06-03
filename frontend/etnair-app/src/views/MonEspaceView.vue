@@ -11,7 +11,6 @@
     <section class="section-card">
       <div class="section-header">
         <h2>Mes reservations</h2>
-        <button class="ghost-button" type="button" @click="fetchAllData">Rafraichir</button>
       </div>
 
       <div v-if="bookingsLoading" class="status-box">Chargement des reservations...</div>
@@ -62,7 +61,17 @@
               >
                 ⭐ Laisser un avis
               </button>
-              <span v-else-if="bookingHasReview(booking)" class="review-done">⭐ Avis déposé</span>
+              <div v-else-if="bookingHasReview(booking)" class="review-preview-box">
+                <div class="review-preview-header">
+                  <span class="review-preview-rate">⭐ Avis déposé ({{ getReviewForBooking(booking)?.rate }})</span> 
+                  <button class="delete-review-btn" title="Supprimer l'avis" @click="deleteReview(getReviewForBooking(booking)?.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="review-preview-content">{{ getReviewForBooking(booking)?.content }}</p>
+              </div>
             </div>
           </article>
         </div>
@@ -304,7 +313,6 @@ const roomCurrentMonths = ref({})
 const selectedRoomAvailDay = ref({})
 const reviews = ref([])
 const reviewPopupBooking = ref(null)
-const reviewStatus = ref('')
 
 const weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
@@ -330,6 +338,22 @@ const ownerRooms = computed(() => {
 
 function bookingHasReview(booking) {
   return reviews.value.some((review) => Number(review.bookingId) === Number(booking.id))
+}
+
+function getReviewForBooking(booking) {
+  return reviews.value.find((review) => Number(review.bookingId) === Number(booking.id))
+}
+
+async function deleteReview(reviewId) {
+  if (!reviewId) return
+  if (!confirm('Voulez-vous vraiment supprimer cet avis ?')) return
+
+  try {
+    await client.delete(`/reviews/${reviewId}`)
+    reviews.value = reviews.value.filter((r) => r.id !== reviewId)
+  } catch (error) {
+    console.error('Erreur lors de la suppression de l\'avis', error)
+  }
 }
 
 function bookingIsPast(booking) {
@@ -538,7 +562,6 @@ async function fetchAllData() {
       const availRes = await client.get('/availabilities')
       availabilities.value = availRes.data
 
-      // ✏️ MODIFIÉ : met à jour bookingAvailabilities si un booking editor est ouvert
       if (selectedBooking.value) {
         bookingAvailabilities.value = availRes.data.filter(
           (availability) => Number(availability.roomId) === Number(selectedBooking.value.roomId)
@@ -572,10 +595,6 @@ async function fetchAllData() {
 
 function roomBookings(roomId) {
 	return bookings.value.filter((booking) => Number(booking.roomId) === Number(roomId))
-}
-
-function roomAvailabilities(roomId) {
-	return availabilities.value.filter((availability) => Number(availability.roomId) === Number(roomId))
 }
 
 function getRoomMonth(roomId) {
@@ -999,6 +1018,61 @@ h4 {
 
 .review-button:hover {
   background: #fef08a;
+}
+
+.review-preview-box {
+  background: #ffffff;
+  border: 1px solid #ede9fe;
+  border-radius: 12px;
+  padding: 0.8rem;
+  margin-top: 0.5rem;
+  position: relative;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.05);
+}
+
+.review-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+  gap: 1rem;
+}
+
+.review-preview-rate {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #111827;
+}
+
+.review-preview-content {
+  font-size: 0.8rem;
+  color: #4b5563;
+  line-height: 1.4;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.delete-review-btn {
+  background: #fee2e2;
+  border: none;
+  color: #ef4444;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.delete-review-btn:hover {
+  background: #fecaca;
+  transform: scale(1.1);
 }
 
 .review-done {

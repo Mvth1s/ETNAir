@@ -10,10 +10,11 @@ app.use(express.json());
 // express.json() permet de lire le body des requêtes POST en JSON
 
 const allowedOrigins = [
-  "http://localhost:5173",
+  "http://localhost:8080",
   "http://172.16.248.210:8080",
   "http://172.16.248.60:8080",
-  "http://172.25.152.49:8080"
+  "http://172.25.152.49:8080",
+  "https://unread-stroller-barricade.ngrok-free.dev"
 ];
 
 app.use(cors({
