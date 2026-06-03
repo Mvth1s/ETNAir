@@ -29,22 +29,11 @@ kubectl get svc -n storage
 
 | Info | Valeur |
 |---|---|
-| API S3 | `http://172.16.248.60:31989` |
-| Console web | `http://172.16.248.60:30618` |
+| API S3 | `http://<IP-nœud>:31989` |
+| Console web | `http://<IP-nœud>:30618` |
 | Region | `us-east-1` |
 
-## Utilisateurs
-
-| Utilisateur | Mot de passe | Rôle |
-|---|---|---|
-| minioadmin | minioadmin | Admin |
-| dev | 12345678 | readwrite |
-
-## Accès à la console
-
-Ouvrir dans un navigateur : [http://172.16.248.60:30618](http://172.16.248.60:30618)
-
-Se connecter avec les credentials admin.
+Les credentials sont stockés dans le secret K8s `minio` (namespace `storage`) :
 
 ## Intégration dans l'API Node.js
 
@@ -72,9 +61,9 @@ const s3 = new AWS.S3({
 Variables d'environnement à ajouter dans `.env` :
 
 ```env
-MINIO_ENDPOINT=http://172.16.248.60:31989
-MINIO_ACCESS_KEY=dev
-MINIO_SECRET_KEY=12345678
+MINIO_ENDPOINT=http://<IP-nœud>:31989
+MINIO_ACCESS_KEY=<valeur-du-secret>
+MINIO_SECRET_KEY=<valeur-du-secret>
 MINIO_BUCKET=etnair-images
 ```
 

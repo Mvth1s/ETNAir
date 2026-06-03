@@ -1,3 +1,52 @@
+# API ETNAir
+
+API REST construite avec Node.js 18 / Express. Elle expose les ressources de la plateforme ETNAir (logements, réservations, avis, disponibilités, favoris) et est documentée via Swagger.
+
+**Stack :** Node.js 18 · Express 4 · Prisma 6 · PostgreSQL 15 · JWT (jsonwebtoken) · Swagger UI (`/docs`)
+
+## Variables d'environnement requises
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | URL Prisma (`postgresql://user:pass@host:5432/db`) |
+| `DB_HOST` | Hôte PostgreSQL |
+| `DB_USER` | Utilisateur PostgreSQL |
+| `DB_PASSWORD` | Mot de passe PostgreSQL |
+| `DB_NAME` | Nom de la base |
+| `JWT_SECRET` | Clé de signature JWT |
+| `PORT` | Port d'écoute (défaut : `3000`) |
+
+Variables MinIO (optionnelles, pour le stockage d'images) :
+`MINIO_ENDPOINT` · `MINIO_ACCESS_KEY` · `MINIO_SECRET_KEY` · `MINIO_BUCKET`
+
+## Commandes
+
+```bash
+npm install            # installer les dépendances
+npx prisma generate    # générer le client Prisma
+node server.js         # démarrer l'API
+node seed.js           # peupler la base avec des données de test
+npm test               # lancer les tests
+```
+
+## Routes disponibles
+
+Référence complète : [`docs/API.md`](../docs/API.md)
+
+| Préfixe | Ressource |
+|---|---|
+| `POST /auth/register` · `POST /auth/login` | Authentification |
+| `GET/PUT/DELETE /users/:id` | Utilisateurs |
+| `GET/POST/PUT/DELETE /rooms/:id` | Logements |
+| `GET/POST/PUT/DELETE /bookings/:id` | Réservations |
+| `GET/POST/DELETE /reviews/:id` | Avis |
+| `GET/POST/PUT/DELETE /availabilities/:id` | Disponibilités |
+| `GET /favorites` · `POST/DELETE /favorites/:roomId` | Favoris |
+
+Swagger UI interactif : `http://localhost:3000/docs`
+
+---
+
 # Organisation de l'API
 
 ## Structure des dossiers
@@ -76,11 +125,10 @@ Middleware d'authentification. Il est exécuté avant les routes protégées pou
 
 ---
 
-### `postman/ETNAir_API.postman_collection.json`
-Collection Postman contenant toutes les requêtes de l'API (endpoints, body, headers). À importer dans Postman pour tester l'API.
-
-### `postman/ETNAir_Local.postman_environment.json`
+### `postman/ETNAir Local.postman_environment.json`
 Environnement Postman pour le développement local. Contient les variables d'environnement (ex: `base_url`, `token`).
+
+> La documentation interactive Swagger est disponible à `http://localhost:3000/docs` — elle remplace avantageusement une collection Postman pour explorer les routes.
 
 ---
 
@@ -90,18 +138,20 @@ Définit l'image Docker de l'API. Utilisé pour conteneuriser et déployer l'app
 ---
 
 ### `seed.js`
-Script de génération de données fictives avec [Faker](https://fakerjs.dev/). Peuple la base de données avec des users, rooms, availabilities, bookings et reviews pour faciliter le développement et les tests.
- 
-Les volumes générés par défaut : 10 owners, 20 tenants, 30 rooms, ~70 availabilities, 40 bookings, ~24 reviews.
- 
-> ⚠️ À n'utiliser qu'en développement — toutes les données existantes sont conservées mais des doublons peuvent apparaître.
- 
-Pour générer les fake data :
- 
+Script de génération de données fictives avec [Faker](https://fakerjs.dev/) (locale française, graine fixe `12345`). Peuple la base de données pour faciliter le développement et les tests.
+
+Volumes générés par défaut : 1 admin, 30 clients, 15 logements, 180 réservations (12/logement), 45 avis (3/logement), ~120 favoris.
+
+> ⚠️ À n'utiliser qu'en développement — les données existantes sont conservées, des doublons peuvent apparaître.
+
 ```bash
-docker exec -it etnair-api node seed.js
+# Via Docker Compose
+docker compose exec api node seed.js
+
+# En local (depuis api/)
+DB_HOST=localhost DB_USER=<user> DB_PASSWORD=<pass> DB_NAME=<db> node seed.js
 ```
- 
+
 Tous les utilisateurs générés ont le mot de passe : `password123`.
  
 ---
