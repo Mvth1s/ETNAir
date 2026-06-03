@@ -21,31 +21,47 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import RoomCard from '../components/RoomCard.vue'
 import { useFavoritesStore } from '../stores/favorites'
 import { useAuthStore } from '../stores/auth'
+import client from '../api/client'
 
 const favoritesStore = useFavoritesStore()
 const authStore = useAuthStore()
 
+const reviews = ref([])
 const isAuthenticated = computed(() => Boolean(authStore.token))
 
 const favoriteRooms = computed(() => {
   return favoritesStore.favorites
     .map((favorite) => favorite.room)
     .filter(Boolean)
-    .map((room) => ({
-      ...room,
-      picture: `https://picsum.photos/seed/${room.id}/900/700`,
-      country: room.city ? 'France' : 'France',
-      reviewCount: 0,
-      averageRate: room.rate || 0,
-    }))
+    .map((room) => {
+      const roomReviews = reviews.value.filter((r) => r.roomId === room.id)
+      const count = roomReviews.length
+      const avg = count > 0 
+        ? (roomReviews.reduce((acc, r) => acc + (Number(r.rate) || 0), 0) / count).toFixed(1)
+        : '0.0'
+        
+      return {
+        ...room,
+        picture: `https://picsum.photos/seed/${room.id}/900/700`,
+        country: room.city ? 'France' : 'France',
+        reviewCount: count,
+        averageRate: avg,
+      }
+    })
 })
 
-onMounted(() => {
+onMounted(async () => {
   favoritesStore.fetchFavorites()
+  try {
+    const res = await client.get('/reviews')
+    reviews.value = res.data
+  } catch (err) {
+    console.error('Erreur lors du chargement des avis', err)
+  }
 })
 </script>
 

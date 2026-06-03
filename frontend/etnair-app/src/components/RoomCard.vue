@@ -58,7 +58,7 @@ const coverPhoto = computed(() => {
 
   return {
     label: props.room.title,
-    url: `https://loremflickr.com/800/600/apartment,building,facade?lock=${seed}`,
+    url: `https://loremflickr.com/800/600/apartment?lock=${seed}`,
   }
 })
 
