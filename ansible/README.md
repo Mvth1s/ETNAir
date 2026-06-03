@@ -19,8 +19,20 @@ sudo apt install ansible -y
 ## Utilisation
 
 ```bash
-cd ~/etnair/ansible
-ansible-playbook playbook.yml -e "ansible_user=TON_USERNAME"
+# Depuis la racine du dépôt cloné sur la VM
+ansible-playbook ansible/playbook.yml -e "ansible_user=TON_USERNAME"
+```
+
+Variables d'environnement requises au moment de l'exécution :
+
+| Variable | Usage |
+|---|---|
+| `MINIO_ROOT_USER` | Utilisateur root MinIO |
+| `MINIO_ROOT_PASSWORD` | Mot de passe root MinIO |
+
+```bash
+MINIO_ROOT_USER=<user> MINIO_ROOT_PASSWORD=<pass> \
+  ansible-playbook ansible/playbook.yml -e "ansible_user=TON_USERNAME"
 ```
 
 ## Ce que fait le playbook
@@ -33,10 +45,12 @@ ansible-playbook playbook.yml -e "ansible_user=TON_USERNAME"
 | Deploy MinIO | Stockage S3 (namespace storage) |
 | Deploy Prometheus | Monitoring (namespace monitoring) |
 | Deploy Grafana | Dashboard monitoring (namespace monitoring) |
-| Apply PostgreSQL secret | Credentials base de données |
-| Apply PostgreSQL deployment | Déploiement PostgreSQL sur K8s |
-| Apply PostgreSQL service | Exposition PostgreSQL en ClusterIP |
-| Setup backup CronJob | Backup automatique PostgreSQL à 2h chaque nuit |
+| Apply PostgreSQL secret | Applique `k8s/secret-postgres.yaml` — credentials base de données |
+| Apply PostgreSQL deployment | Applique `k8s/postgresql-deployment.yaml` |
+| Apply PostgreSQL service | Applique `k8s/postgresql-service.yaml` |
+| Setup backup CronJob | Applique `k8s/postgres-backup-cronjob.yaml` — backup à 02h00 UTC |
+
+> **Note :** Le playbook déploie un sous-ensemble de l'infrastructure (K3s, MinIO, PostgreSQL, Prometheus, Grafana). Pour le déploiement complet incluant l'API, le frontend et la stack monitoring complète, utiliser le pipeline CI/CD (voir [`docs/CICD.md`](../docs/CICD.md)).
 
 ## Structure
 ```
