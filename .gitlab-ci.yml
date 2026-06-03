@@ -61,7 +61,9 @@ build-frontend:
 
 deploy:
   stage: deploy
-  image: bitnami/kubectl:latest
+  image: 
+    name: bitnami/kubectl:latest
+    entrypoint: [""]
   only:
     - main
   before_script:
