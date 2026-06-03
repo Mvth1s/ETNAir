@@ -35,7 +35,13 @@
 
       <div class="photo-grid">
         <div v-for="(photo, i) in photos" :key="photo.label" class="photo-tile" :style="`--i:${i}`">
-          <img :src="photo.url" :alt="photo.label" loading="lazy" />
+          <img
+            :src="photo.url"
+            :alt="photo.label"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            @error="(e) => { e.target.src = photo.fallbackUrl }"
+          />
           <span class="photo-label">{{ photo.label }}</span>
           <div class="photo-shine"></div>
         </div>
@@ -139,33 +145,27 @@ const averageRate = computed(() => {
   return (total / reviews.value.length).toFixed(1)
 })
 
-function seededShuffle(list, seed) {
-  const result = [...list]
-  let value = seed || 1
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    value ^= value << 13
-    value ^= value >>> 17
-    value ^= value << 5
-    const j = Math.abs(value) % (i + 1)
-    ;[result[i], result[j]] = [result[j], result[i]]
-  }
-  return result
-}
-
 const photos = computed(() => {
+  // Room n'a pas de photos stockées côté API → on utilise des placeholders.
+  // Important: on NE mélange pas les items, sinon le label ne correspond plus à l'image.
   const items = [
-    { label: 'Cuisine',        query: 'kitchen' },
-    { label: 'Salle de bain',  query: 'bathroom' },
-    { label: 'Salon',          query: 'living-room' },
-    { label: 'Chambre',        query: 'bedroom' },
-    { label: 'Salle a manger', query: 'dining-room' },
-    { label: 'Balcon',         query: 'balcony' },
+    // Tags en anglais (plus de résultats) + tags multiples pour augmenter la pertinence
+    // Attention: trop de tags => loremflickr peut renvoyer une image rouge "no results" (200 OK).
+    // On garde 1-2 tags max pour maximiser les chances d'obtenir une photo pertinente.
+    { label: 'Cuisine', query: 'kitchen,apartment' },
+    { label: 'Salle de bain', query: 'bathroom,apartment' },
+    { label: 'Salon', query: 'livingroom,apartment' },
+    { label: 'Chambre', query: 'bedroom,apartment' },
   ]
+
   const seed = Number(room.value?.id) || 1
-  const selected = seededShuffle(items, seed).slice(0, 4)
-  return selected.map((item) => ({
+
+  return items.map((item, index) => ({
     label: item.label,
-    url: `https://picsum.photos/seed/${item.query}-${seed}/1600/900`,
+    // loremflickr: image basée sur des tags + lock pour rester stable par logement
+    // (ne pas encoder les virgules : loremflickr attend des tags séparés par des virgules)
+    url: `https://loremflickr.com/1600/900/${item.query}?lock=${seed * 10 + index}`,
+    fallbackUrl: `https://picsum.photos/seed/${seed * 10 + index}/1600/900`,
   }))
 })
 
@@ -397,7 +397,7 @@ h1 {
   border-radius: 18px;
   overflow: hidden;
   min-height: 200px;
-  background: #e5e7eb;
+  background: #ffffff;
   animation: fadeUp 0.5s calc(0.4s + var(--i, 0) * 0.1s) ease both;
   cursor: pointer;
 }
@@ -406,6 +406,7 @@ h1 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  background: #ffffff;
   display: block;
   transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }

@@ -313,7 +313,6 @@ const roomCurrentMonths = ref({})
 const selectedRoomAvailDay = ref({})
 const reviews = ref([])
 const reviewPopupBooking = ref(null)
-const reviewStatus = ref('')
 
 const weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
@@ -563,7 +562,6 @@ async function fetchAllData() {
       const availRes = await client.get('/availabilities')
       availabilities.value = availRes.data
 
-      // ✏️ MODIFIÉ : met à jour bookingAvailabilities si un booking editor est ouvert
       if (selectedBooking.value) {
         bookingAvailabilities.value = availRes.data.filter(
           (availability) => Number(availability.roomId) === Number(selectedBooking.value.roomId)
@@ -597,10 +595,6 @@ async function fetchAllData() {
 
 function roomBookings(roomId) {
 	return bookings.value.filter((booking) => Number(booking.roomId) === Number(roomId))
-}
-
-function roomAvailabilities(roomId) {
-	return availabilities.value.filter((availability) => Number(availability.roomId) === Number(roomId))
 }
 
 function getRoomMonth(roomId) {
