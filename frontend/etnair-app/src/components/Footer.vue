@@ -3,7 +3,7 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <div class="brand-badge">
-          <img src="../assets/logo.png" alt="Logo" class="footer-logo-img" />
+          <img src="../assets/favicon.png" alt="Logo" class="footer-logo-img" />
         </div>
         <div>
           <p class="brand-name">ETNAIR</p>
@@ -54,62 +54,65 @@ const year = new Date().getFullYear()
 .footer-grid {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  padding: 2.5rem 1.5rem;
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: 2rem;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  gap: 1.5rem;
 }
 
 .footer-brand {
   display: flex;
-  gap: 0.85rem;
-  align-items: flex-start;
+  gap: 0.75rem;
+  align-items: center;
 }
 
 .brand-badge {
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 0.8rem;
-  background: #7c3aed;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  font-size: 1.1rem;
-  font-weight: 700;
+  width: 1.8rem;
+  height: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.2);
 }
 
 .footer-logo-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transform: scale(1.1);
 }
 
 .brand-name {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.95rem;
+  font-weight: 800;
   color: #111827;
+  letter-spacing: -0.01em;
 }
 
 .brand-tagline {
-  font-size: 0.95rem;
-  color: #6b7280;
-  margin-top: 0.2rem;
+  display: none;
+}
+
+.footer-column {
+  display: flex;
+  flex-direction: column;
 }
 
 .footer-column h4 {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 700;
   margin-bottom: 0.75rem;
   color: #111827;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .footer-column a {
   display: block;
-  margin-bottom: 0.55rem;
-  color: #4b5563;
+  margin-bottom: 0.45rem;
+  color: #6b7280;
   text-decoration: none;
+  font-size: 0.88rem;
+  transition: color 0.2s ease;
 }
 
 .footer-column a:hover {
@@ -119,29 +122,61 @@ const year = new Date().getFullYear()
 .footer-bottom {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 1.5rem 1.25rem;
+  padding: 1.5rem;
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
   border-top: 1px solid #f3f4f6;
-  padding-top: 1rem;
-  font-size: 0.9rem;
-  color: #6b7280;
+  font-size: 0.88rem;
+  color: #9ca3af;
 }
 
-@media (max-width: 900px) {
+/* ─── RESPONSIVE ─────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
   .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 3rem 2rem;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem 1.5rem;
+    padding: 3rem 1.5rem;
+  }
+
+  .footer-brand {
+    grid-column: span 2;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #f3f4f6;
+    padding-bottom: 2rem;
+  }
+}
+
+@media (max-width: 480px) {
   .footer-grid {
     grid-template-columns: 1fr;
+    text-align: center;
+    gap: 2rem;
+  }
+
+  .footer-brand {
+    grid-column: span 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .footer-column {
+    align-items: center;
   }
 
   .footer-bottom {
     flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+    padding: 2rem 1.5rem;
   }
 }
 </style>

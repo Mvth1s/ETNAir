@@ -6,8 +6,7 @@
     <!-- Brand -->
     <RouterLink to="/home" class="navbar__brand">
       <div class="brand__icon">
-        <img src="../assets/logo.png" alt="Logo" class="brand__img" />
-        <span class="brand__pulse"></span>
+        <img src="../assets/favicon.png" alt="Logo" class="brand__img" />
       </div>
       <span class="brand__name">ETNAIR</span>
     </RouterLink>
@@ -58,7 +57,7 @@
       <div v-if="mobileOpen" class="mobile-drawer">
         <div class="drawer__header">
           <div class="brand__icon small">
-            <img src="../assets/logo.png" alt="Logo" class="brand__img" />
+            <img src="../assets/favicon.png" alt="Logo" class="brand__img" />
           </div>
           <span class="brand__name">ETNAIR</span>
         </div>
@@ -172,11 +171,6 @@ const navLinks = [
   to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes brand-pulse {
-  0%, 100% { transform: scale(1);   opacity: 0.5; }
-  50%       { transform: scale(1.8); opacity: 0; }
-}
-
 @keyframes active-dot-in {
   from { transform: scale(0); opacity: 0; }
   to   { transform: scale(1); opacity: 1; }
@@ -241,28 +235,17 @@ const navLinks = [
 .brand__icon {
   width: 2.4rem;
   height: 2.4rem;
-  border-radius: 0.85rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #7c3aed, #6d28d9);
-  color: #ffffff;
   position: relative;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
-  transition: box-shadow 0.3s ease;
   flex-shrink: 0;
-}
-
-.brand__icon:hover {
-  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.5);
 }
 
 .brand__img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: inherit;
-  transform: scale(1.1);
 }
 
 .brand__icon svg {
@@ -275,19 +258,9 @@ const navLinks = [
 .brand__icon.small {
   width: 2rem;
   height: 2rem;
-  border-radius: 0.65rem;
 }
 
-.brand__icon.small svg { width: 1.1rem; height: 1.1rem; }
-
-/* pulse ring on brand icon */
-.brand__pulse {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 2px solid #7c3aed;
-  animation: brand-pulse 2.4s ease-out infinite;
-}
+/* pulse ring on brand icon removed */
 
 .brand__name {
   font-size: 1.1rem;
