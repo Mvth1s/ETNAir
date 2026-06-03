@@ -111,13 +111,40 @@ npx prisma generate   # génère le client Prisma
 node server.js        # ou : npm start
 ```
 
-## Démarrage du frontend seul (développement)
+## Les deux applications frontend
+
+Le dossier `frontend/` contient deux applications Vue.js distinctes :
+
+| Dossier | Rôle | Port dev |
+|---|---|---|
+| `frontend/etnair-app` | Application principale — interface utilisateur complète (home, explore, réservations, profil…) | `5173` |
+| `frontend/etnair-tester` | Interface de debug — permet de tester chaque endpoint de l'API manuellement via un formulaire | `5174` (ou suivant) |
+
+> `etnair-tester` n'est pas destiné aux utilisateurs finaux. Il expose des vues pour chaque ressource (Users, Rooms, Bookings, Reviews, Availabilities) et affiche les réponses JSON brutes. Utile pour tester l'API sans Postman.
+
+## Démarrage du frontend principal (développement)
 
 ```bash
 cd frontend/etnair-app
 npm install
 npm run dev           # serveur Vite sur http://localhost:5173
 ```
+
+## Démarrage du frontend de debug (etnair-tester)
+
+```bash
+cd frontend/etnair-tester
+cp .env.exemple .env
+# Éditer .env : VITE_API_BASE_URL=http://localhost:3000
+npm install
+npm run dev
+```
+
+Variable d'environnement requise :
+
+| Variable | Description | Exemple |
+|---|---|---|
+| `VITE_API_BASE_URL` | URL de base de l'API | `http://localhost:3000` |
 
 ## Tests
 
