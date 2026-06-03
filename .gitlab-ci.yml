@@ -4,8 +4,8 @@ stages:
   - deploy
 
 variables:
-  API_IMAGE: docker.io/mvth1s/etnair-api
-  FRONTEND_IMAGE: docker.io/mvth1s/etnair-frontend
+  API_IMAGE: mvth1s/etnair-api
+  FRONTEND_IMAGE: mvth1s/etnair-frontend
 
 test:
   stage: test
@@ -18,36 +18,46 @@ test:
 
 build-api:
   stage: build
-  image: docker:24
-  services:
-    - docker:24-dind
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
   only:
     - main
     - dev
   script:
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-    - docker build -t $API_IMAGE:$CI_COMMIT_SHORT_SHA -t $API_IMAGE:latest ./api
-    - docker push $API_IMAGE:$CI_COMMIT_SHORT_SHA
-    - docker push $API_IMAGE:latest
+    - mkdir -p /kaniko/.docker
+    - |
+      echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"auth\":\"$(printf '%s:%s' "$DOCKERHUB_USERNAME" "$DOCKERHUB_TOKEN" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - >-
+      /kaniko/executor
+      --context "${CI_PROJECT_DIR}/api"
+      --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile"
+      --destination "${API_IMAGE}:${CI_COMMIT_SHORT_SHA}"
+      --destination "${API_IMAGE}:latest"
 
 build-frontend:
   stage: build
-  image: docker:24
-  services:
-    - docker:24-dind
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
   only:
     - main
     - dev
   script:
     - |
-      if [ -d "./frontend/etnair-app" ]; then
-        echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-        docker build -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -t $FRONTEND_IMAGE:latest ./frontend/etnair-app
-        docker push $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
-        docker push $FRONTEND_IMAGE:latest
-      else
+      if [ ! -f "./frontend/etnair-app/Dockerfile" ]; then
         echo "Dossier frontend absent, build ignoré"
+        exit 0
       fi
+    - mkdir -p /kaniko/.docker
+    - |
+      echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"auth\":\"$(printf '%s:%s' "$DOCKERHUB_USERNAME" "$DOCKERHUB_TOKEN" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - >-
+      /kaniko/executor
+      --context "${CI_PROJECT_DIR}/frontend/etnair-app"
+      --dockerfile "${CI_PROJECT_DIR}/frontend/etnair-app/Dockerfile"
+      --destination "${FRONTEND_IMAGE}:${CI_COMMIT_SHORT_SHA}"
+      --destination "${FRONTEND_IMAGE}:latest"
 
 deploy:
   stage: deploy
